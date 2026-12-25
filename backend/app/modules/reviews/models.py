@@ -9,9 +9,7 @@ from app.core.database import Base
 
 class Review(Base):
     __tablename__ = "reviews"
-    __table_args__ = (
-        CheckConstraint("rating BETWEEN 1 AND 5", name="ck_review_rating"),
-    )
+    __table_args__ = (CheckConstraint("rating BETWEEN 1 AND 5", name="ck_review_rating"),)
 
     mission_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("missions.id", ondelete="CASCADE"), primary_key=True

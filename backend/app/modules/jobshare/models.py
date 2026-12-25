@@ -28,6 +28,4 @@ class JobSharePair(Base, TimestampMixin):
         default=JobShareStatus.PENDING,
     )
 
-    __table_args__ = (
-        CheckConstraint("talent_a_id != talent_b_id", name="ck_jobshare_distinct"),
-    )
+    __table_args__ = (CheckConstraint("talent_a_id != talent_b_id", name="ck_jobshare_distinct"),)

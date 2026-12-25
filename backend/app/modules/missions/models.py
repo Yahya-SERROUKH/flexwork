@@ -72,9 +72,7 @@ class Mission(Base, TimestampMixin):
     notifications: Mapped[list["Notification"]] = relationship(
         "Notification", back_populates="mission"
     )
-    time_slots: Mapped[list["TimeSlot"]] = relationship(
-        "TimeSlot", back_populates="mission"
-    )
+    time_slots: Mapped[list["TimeSlot"]] = relationship("TimeSlot", back_populates="mission")
 
     __table_args__ = (
         CheckConstraint("hourly_rate >= 0", name="ck_mission_hourly_rate"),

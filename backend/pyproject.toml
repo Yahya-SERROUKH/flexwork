@@ -11,6 +11,7 @@ ignore = ["UP042"]
 "app/models/__init__.py" = ["F401"]
 "alembic/env.py" = ["F401"]
 "tests/test_database_schema.py" = ["F401"]
+"app/modules/*/models.py" = ["F821"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
