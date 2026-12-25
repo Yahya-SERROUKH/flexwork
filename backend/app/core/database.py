@@ -1,17 +1,20 @@
-from collections.abc import Iterator
+from collections.abc import Generator
 
 from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, Session
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from app.core.config import settings
-
-engine = create_engine(settings.database_url, pool_pre_ping=True)
+from app.core.config import get_settings
 
 
 class Base(DeclarativeBase):
     pass
 
 
-def get_db() -> Iterator[Session]:
-    with Session(engine) as session:
+settings = get_settings()
+engine = create_engine(settings.database_url, pool_pre_ping=True)
+SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+
+def get_db() -> Generator[Session, None, None]:
+    with SessionLocal() as session:
         yield session
