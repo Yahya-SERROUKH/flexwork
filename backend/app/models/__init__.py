@@ -1,5 +1,4 @@
 from app.core.database import Base
-
 from app.models.entities import (
     Application,
     ApplicationStatus,

@@ -28,7 +28,9 @@ def uuid_pk() -> Mapped[uuid.UUID]:
 
 class TimestampMixin:
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=datetime.utcnow, onupdate=datetime.utcnow
+    )
 
 
 class UserRole(str, enum.Enum):
@@ -61,12 +63,22 @@ class User(Base, TimestampMixin):
     phone_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     consent_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    talent_profile: Mapped["TalentProfile | None"] = relationship(back_populates="user", cascade="all, delete-orphan")
-    client_profile: Mapped["ClientProfile | None"] = relationship(back_populates="user", cascade="all, delete-orphan")
+    talent_profile: Mapped["TalentProfile | None"] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    client_profile: Mapped["ClientProfile | None"] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
     notifications: Mapped[list["Notification"]] = relationship(back_populates="recipient")
-    reports_submitted: Mapped[list["Report"]] = relationship(foreign_keys="Report.reporter_id", back_populates="reporter")
-    reports_received: Mapped[list["Report"]] = relationship(foreign_keys="Report.reported_user_id", back_populates="reported_user")
-    reports_handled: Mapped[list["Report"]] = relationship(foreign_keys="Report.handled_by_id", back_populates="handler")
+    reports_submitted: Mapped[list["Report"]] = relationship(
+        foreign_keys="Report.reporter_id", back_populates="reporter"
+    )
+    reports_received: Mapped[list["Report"]] = relationship(
+        foreign_keys="Report.reported_user_id", back_populates="reported_user"
+    )
+    reports_handled: Mapped[list["Report"]] = relationship(
+        foreign_keys="Report.handled_by_id", back_populates="handler"
+    )
 
 
 class Skill(Base, TimestampMixin):
@@ -77,7 +89,9 @@ class Skill(Base, TimestampMixin):
     category: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
 
-    required_by_missions: Mapped[list["MissionSkill"]] = relationship(back_populates="skill", cascade="all, delete-orphan")
+    required_by_missions: Mapped[list["MissionSkill"]] = relationship(
+        back_populates="skill", cascade="all, delete-orphan"
+    )
 
 
 class SkillLevel(str, enum.Enum):
@@ -90,7 +104,9 @@ class ClientProfile(Base, TimestampMixin):
     __tablename__ = "client_profiles"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True
+    )
     company_name: Mapped[str | None] = mapped_column(String(255))
     sector: Mapped[str | None] = mapped_column(String(100))
     address: Mapped[str | None] = mapped_column(Text)
@@ -104,7 +120,9 @@ class TalentProfile(Base, TimestampMixin):
     __tablename__ = "talent_profiles"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True
+    )
     status_label: Mapped[str] = mapped_column(String(30), default="disponible")
     bio: Mapped[str | None] = mapped_column(Text)
     zone: Mapped[str | None] = mapped_column(String(150))
@@ -117,11 +135,17 @@ class TalentProfile(Base, TimestampMixin):
     pause_end_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship(back_populates="talent_profile")
-    talent_skills: Mapped[list["TalentSkill"]] = relationship(back_populates="talent", cascade="all, delete-orphan")
-    time_slots: Mapped[list["TimeSlot"]] = relationship(back_populates="talent", cascade="all, delete-orphan")
+    talent_skills: Mapped[list["TalentSkill"]] = relationship(
+        back_populates="talent", cascade="all, delete-orphan"
+    )
+    time_slots: Mapped[list["TimeSlot"]] = relationship(
+        back_populates="talent", cascade="all, delete-orphan"
+    )
 
     __table_args__ = (
-        CheckConstraint("reliability_score >= 0 AND reliability_score <= 5", name="ck_talent_reliability"),
+        CheckConstraint(
+            "reliability_score >= 0 AND reliability_score <= 5", name="ck_talent_reliability"
+        ),
         CheckConstraint("hourly_rate IS NULL OR hourly_rate >= 0", name="ck_talent_hourly_rate"),
     )
 
@@ -129,8 +153,12 @@ class TalentProfile(Base, TimestampMixin):
 class TalentSkill(Base):
     __tablename__ = "talent_skills"
 
-    talent_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("talent_profiles.id", ondelete="CASCADE"), primary_key=True)
-    skill_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("skills.id", ondelete="CASCADE"), primary_key=True)
+    talent_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("talent_profiles.id", ondelete="CASCADE"), primary_key=True
+    )
+    skill_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("skills.id", ondelete="CASCADE"), primary_key=True
+    )
     level: Mapped[SkillLevel] = mapped_column(
         Enum(
             SkillLevel,
@@ -152,9 +180,13 @@ class TimeSlot(Base):
     __tablename__ = "time_slots"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    talent_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("talent_profiles.id", ondelete="CASCADE"), index=True)
+    talent_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("talent_profiles.id", ondelete="CASCADE"), index=True
+    )
     day_of_week: Mapped[int] = mapped_column(Integer, nullable=False)
-    mission_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("missions.id", ondelete="SET NULL"), index=True)
+    mission_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("missions.id", ondelete="SET NULL"), index=True
+    )
     start_time: Mapped[time] = mapped_column(Time(timezone=False), nullable=False)
     end_time: Mapped[time] = mapped_column(Time(timezone=False), nullable=False)
 
@@ -184,8 +216,12 @@ class Mission(Base, TimestampMixin):
     __tablename__ = "missions"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    client_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("client_profiles.id", ondelete="CASCADE"), index=True)
-    assigned_talent_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("talent_profiles.id"), index=True)
+    client_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("client_profiles.id", ondelete="CASCADE"), index=True
+    )
+    assigned_talent_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("talent_profiles.id"), index=True
+    )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     work_mode: Mapped[MissionMode] = mapped_column(
@@ -214,10 +250,18 @@ class Mission(Base, TimestampMixin):
 
     client: Mapped[ClientProfile] = relationship(back_populates="missions")
     assigned_talent: Mapped[TalentProfile | None] = relationship()
-    applications: Mapped[list["Application"]] = relationship(back_populates="mission", cascade="all, delete-orphan")
-    check_in: Mapped["CheckIn | None"] = relationship(back_populates="mission", uselist=False, cascade="all, delete-orphan")
-    reviews: Mapped[list["Review"]] = relationship(back_populates="mission", cascade="all, delete-orphan")
-    required_skills: Mapped[list["MissionSkill"]] = relationship(back_populates="mission", cascade="all, delete-orphan")
+    applications: Mapped[list["Application"]] = relationship(
+        back_populates="mission", cascade="all, delete-orphan"
+    )
+    check_in: Mapped["CheckIn | None"] = relationship(
+        back_populates="mission", uselist=False, cascade="all, delete-orphan"
+    )
+    reviews: Mapped[list["Review"]] = relationship(
+        back_populates="mission", cascade="all, delete-orphan"
+    )
+    required_skills: Mapped[list["MissionSkill"]] = relationship(
+        back_populates="mission", cascade="all, delete-orphan"
+    )
     notifications: Mapped[list["Notification"]] = relationship(back_populates="mission")
     time_slots: Mapped[list[TimeSlot]] = relationship(back_populates="mission")
 
@@ -230,8 +274,12 @@ class Mission(Base, TimestampMixin):
 class MissionSkill(Base):
     __tablename__ = "mission_skills"
 
-    mission_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("missions.id", ondelete="CASCADE"), primary_key=True)
-    skill_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("skills.id", ondelete="CASCADE"), primary_key=True)
+    mission_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("missions.id", ondelete="CASCADE"), primary_key=True
+    )
+    skill_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("skills.id", ondelete="CASCADE"), primary_key=True
+    )
 
     mission: Mapped[Mission] = relationship(back_populates="required_skills")
     skill: Mapped[Skill] = relationship(back_populates="required_by_missions")
@@ -247,10 +295,16 @@ class ApplicationStatus(str, enum.Enum):
 class Application(Base):
     __tablename__ = "applications"
 
-    mission_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("missions.id", ondelete="CASCADE"), primary_key=True)
-    talent_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("talent_profiles.id", ondelete="CASCADE"), primary_key=True)
+    mission_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("missions.id", ondelete="CASCADE"), primary_key=True
+    )
+    talent_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("talent_profiles.id", ondelete="CASCADE"), primary_key=True
+    )
     recommendation_message: Mapped[str | None] = mapped_column(Text)
-    applied_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+    applied_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=datetime.utcnow, nullable=False
+    )
     status: Mapped[ApplicationStatus] = mapped_column(
         Enum(
             ApplicationStatus,
@@ -269,8 +323,12 @@ class Notification(Base, TimestampMixin):
     __tablename__ = "notifications"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    recipient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    mission_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("missions.id", ondelete="SET NULL"), index=True)
+    recipient_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    mission_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("missions.id", ondelete="SET NULL"), index=True
+    )
     type: Mapped[str] = mapped_column(String(100), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
@@ -284,7 +342,9 @@ class CheckIn(Base, TimestampMixin):
     __tablename__ = "check_in_out"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    mission_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("missions.id", ondelete="CASCADE"), unique=True)
+    mission_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("missions.id", ondelete="CASCADE"), unique=True
+    )
     qr_token: Mapped[str | None] = mapped_column(String(255), unique=True)
     pin_code_in: Mapped[str | None] = mapped_column(String(255))
     pin_code_out: Mapped[str | None] = mapped_column(String(255))
@@ -294,24 +354,35 @@ class CheckIn(Base, TimestampMixin):
     mission: Mapped[Mission] = relationship(back_populates="check_in")
 
     __table_args__ = (
-        CheckConstraint("check_out_at IS NULL OR check_in_at IS NOT NULL", name="ck_checkout_after_checkin"),
-        CheckConstraint("check_out_at IS NULL OR check_in_at IS NULL OR check_in_at < check_out_at", name="ck_check_times"),
+        CheckConstraint(
+            "check_out_at IS NULL OR check_in_at IS NOT NULL", name="ck_checkout_after_checkin"
+        ),
+        CheckConstraint(
+            "check_out_at IS NULL OR check_in_at IS NULL OR check_in_at < check_out_at",
+            name="ck_check_times",
+        ),
     )
 
 
 class Review(Base):
     __tablename__ = "reviews"
-    __table_args__ = (
-        CheckConstraint("rating BETWEEN 1 AND 5", name="ck_review_rating"),
-    )
+    __table_args__ = (CheckConstraint("rating BETWEEN 1 AND 5", name="ck_review_rating"),)
 
-    mission_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("missions.id", ondelete="CASCADE"), primary_key=True)
-    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
-    target_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    mission_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("missions.id", ondelete="CASCADE"), primary_key=True
+    )
+    author_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    target_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
     rating: Mapped[int] = mapped_column(Integer, nullable=False)
     punctuality: Mapped[int | None] = mapped_column(Integer)
     comment: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=datetime.utcnow, nullable=False
+    )
 
     mission: Mapped[Mission] = relationship(back_populates="reviews")
     author: Mapped[User] = relationship(foreign_keys=[author_id])
@@ -323,8 +394,12 @@ class VerificationBadge(Base, TimestampMixin):
     __table_args__ = (UniqueConstraint("user_id", "badge_type", name="uq_user_badge"),)
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    reviewed_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    reviewed_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
     badge_type: Mapped[str] = mapped_column(String(100), nullable=False)
     proof_url: Mapped[str | None] = mapped_column(String(500))
     requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
@@ -338,8 +413,12 @@ class VerificationBadge(Base, TimestampMixin):
 class Favorite(Base):
     __tablename__ = "favorites"
 
-    client_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("client_profiles.id", ondelete="CASCADE"), primary_key=True)
-    talent_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("talent_profiles.id", ondelete="CASCADE"), primary_key=True)
+    client_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("client_profiles.id", ondelete="CASCADE"), primary_key=True
+    )
+    talent_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("talent_profiles.id", ondelete="CASCADE"), primary_key=True
+    )
 
 
 class JobShareStatus(str, enum.Enum):
@@ -352,8 +431,12 @@ class JobSharePair(Base, TimestampMixin):
     __tablename__ = "jobshare_pairs"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    talent_a_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("talent_profiles.id", ondelete="CASCADE"), index=True)
-    talent_b_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("talent_profiles.id", ondelete="CASCADE"), index=True)
+    talent_a_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("talent_profiles.id", ondelete="CASCADE"), index=True
+    )
+    talent_b_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("talent_profiles.id", ondelete="CASCADE"), index=True
+    )
     status: Mapped[JobShareStatus] = mapped_column(
         Enum(
             JobShareStatus,
@@ -364,23 +447,33 @@ class JobSharePair(Base, TimestampMixin):
         default=JobShareStatus.PENDING,
     )
 
-    __table_args__ = (
-        CheckConstraint("talent_a_id != talent_b_id", name="ck_jobshare_distinct"),
-    )
+    __table_args__ = (CheckConstraint("talent_a_id != talent_b_id", name="ck_jobshare_distinct"),)
 
 
 class Report(Base, TimestampMixin):
     __tablename__ = "reports"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    reporter_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    reported_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    reporter_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    reported_user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(30), default="en_attente")
     admin_note: Mapped[str | None] = mapped_column(Text)
-    handled_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    handled_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    reporter: Mapped[User] = relationship(foreign_keys=[reporter_id], back_populates="reports_submitted")
-    reported_user: Mapped[User] = relationship(foreign_keys=[reported_user_id], back_populates="reports_received")
-    handler: Mapped[User | None] = relationship(foreign_keys=[handled_by_id], back_populates="reports_handled")
+    reporter: Mapped[User] = relationship(
+        foreign_keys=[reporter_id], back_populates="reports_submitted"
+    )
+    reported_user: Mapped[User] = relationship(
+        foreign_keys=[reported_user_id], back_populates="reports_received"
+    )
+    handler: Mapped[User | None] = relationship(
+        foreign_keys=[handled_by_id], back_populates="reports_handled"
+    )

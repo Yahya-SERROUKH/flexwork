@@ -1,5 +1,5 @@
-from app.core.database import Base
 import app.models.entities  # noqa: F401
+from app.core.database import Base
 
 
 def test_flexwork_metadata_contains_core_tables() -> None:

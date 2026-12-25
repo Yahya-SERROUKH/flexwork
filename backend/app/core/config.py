@@ -4,7 +4,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    database_url: str = "postgresql+psycopg://flexwork:flexwork_dev_password@localhost:5432/flexwork_db"
+    database_url: str = (
+        "postgresql+psycopg://flexwork:flexwork_dev_password@localhost:5432/flexwork_db"
+    )
     cors_origins: str = "http://localhost:5173"
     jwt_secret_key: str = "change_me"
     jwt_algorithm: str = "HS256"
