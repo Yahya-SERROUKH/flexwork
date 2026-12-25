@@ -39,4 +39,4 @@ Les hooks (`ruff-check`, `ruff-format`, `oxlint`) s'exécutent automatiquement �
 
 - Si un commit échoue parce qu'un fichier a été auto-formaté : refaire `git add -A` puis relancer `git commit`.
 - Vérifier tout le dépôt manuellement (si besoin) : `python -m pre_commit run --all-files`.
-- **Éviter les commits bloqués (recommandé)** : installer l'extension **Ruff** (`charliermarsh.ruff`) dans **VS Code** et activer **Format On Save** dans les paramètres.
+- **Éviter les commits bloqués (recommandé)** : installer dans **VS Code** les extensions **Ruff** (`charliermarsh.ruff`) pour le backend et **Oxc** (`oxc.oxc-vscode`) pour le frontend, et activer **Format On Save**.
