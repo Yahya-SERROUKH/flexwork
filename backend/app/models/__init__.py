@@ -1,0 +1,25 @@
+from app.core.database import Base
+
+from app.models.entities import (
+    Application,
+    ApplicationStatus,
+    CheckIn,
+    ClientProfile,
+    Favorite,
+    JobSharePair,
+    JobShareStatus,
+    Mission,
+    MissionMode,
+    MissionStatus,
+    Notification,
+    Report,
+    Review,
+    Skill,
+    SkillLevel,
+    TalentProfile,
+    TalentSkill,
+    TimeSlot,
+    User,
+    UserRole,
+    VerificationBadge,
+)
