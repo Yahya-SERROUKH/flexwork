@@ -1,1 +1,13 @@
-export default [{ path: "/auth", element: <h1 className="p-8 text-2xl">auth</h1> }];
+import { Navigate } from "react-router-dom";
+import type { RouteObject } from "react-router-dom";
+
+import { AccountPage } from "./AccountPage";
+import { LoginPage } from "./LoginPage";
+import { RegisterPage } from "./RegisterPage";
+
+export default [
+  { path: "/auth", element: <Navigate to="/auth/connexion" replace /> },
+  { path: "/auth/connexion", element: <LoginPage /> },
+  { path: "/auth/inscription", element: <RegisterPage /> },
+  { path: "/auth/espace", element: <AccountPage /> },
+] satisfies RouteObject[];
