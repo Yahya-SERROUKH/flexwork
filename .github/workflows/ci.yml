@@ -135,11 +135,11 @@ jobs:
       - name: Check frontend Dockerfile
         id: check-frontend
         run: |
-          if [ -f frontend/Dockerfile ] && grep -qi '^FROM ' frontend/Dockerfile; then
+          if [ -f frontend/Dockerfile ] && grep -qi '^FROM ' frontend/Dockerfile && [ -s frontend/package.json ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "frontend/Dockerfile is missing or empty. Skipping build & scan."
+            echo "frontend/Dockerfile is missing/empty or frontend/package.json is empty. Skipping build & scan."
           fi
 
       - name: Build frontend image
