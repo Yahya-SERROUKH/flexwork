@@ -1,6 +1,8 @@
 __pycache__
+*.pyc
 .venv
-node_modules
-dist
+.pytest_cache
+.ruff_cache
 .env
-.git
+.env.*
+.git 
