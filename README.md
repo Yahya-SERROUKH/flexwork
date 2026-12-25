@@ -18,10 +18,25 @@ Modules : auth, talents, clients, missions, matching, candidatures, pointage, ev
 - Backend : `backend/app/modules/<module>/` (`router.py`, `models.py`, `schemas.py`, `service.py`)
 - Frontend : `frontend/src/features/<module>/`, code commun dans `frontend/src/shared/`
 
+## Base de données
+Le schéma est géré avec SQLAlchemy 2.0 et Alembic (dossier `backend/alembic`).
+
+- Au démarrage, Docker Compose applique `alembic upgrade head`.
+- Créer une migration : `docker compose exec backend alembic revision --autogenerate -m "message"`
+- Appliquer : `docker compose exec backend alembic upgrade head`
+- Annuler la dernière : `docker compose exec backend alembic downgrade -1`
+
 ## Règles d'équipe
 - Une branche par tâche (`feat/...`, `fix/...`) depuis `develop`, puis Pull Request vers `develop`.
 - `main` reçoit uniquement des versions stables.
 - Ne jamais committer `.env`. Toute nouvelle variable est ajoutée à `.env.example`.
+- Après clonage : `pip install pre-commit`, `python -m pre_commit install`, puis `npm install` dans `frontend/`.
 - Dépendance Python : l'ajouter dans `backend/requirements.txt`, puis `docker compose up --build`.
 - Dépendance npm : `docker compose run --rm frontend npm install <paquet>`, puis `docker compose up --build -V`.
-- Migration : `docker compose exec backend alembic revision --autogenerate -m "message"`, puis `docker compose exec backend alembic upgrade head`.
+
+## Qualité de code (Lint & Pre-commit)
+Les hooks (`ruff-check`, `ruff-format`, `oxlint`) s'exécutent automatiquement à chaque `git commit` sur les fichiers modifiés.
+
+- Si un commit échoue parce qu'un fichier a été auto-formaté : refaire `git add -A` puis relancer `git commit`.
+- Vérifier tout le dépôt manuellement (si besoin) : `python -m pre_commit run --all-files`.
+- **Éviter les commits bloqués (recommandé)** : installer l'extension **Ruff** (`charliermarsh.ruff`) dans **VS Code** et activer **Format On Save** dans les paramètres.
