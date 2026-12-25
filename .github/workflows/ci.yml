@@ -1,0 +1,137 @@
+name: FlexWork CI
+
+on:
+  push:
+    branches: [main, dev, develop]
+  pull_request:
+    branches: [main, dev, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Lint, Security, Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install CI tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff bandit pip-audit pytest
+
+      - name: Install project dependencies
+        if: hashFiles('backend/requirements.txt') != ''
+        working-directory: backend
+        run: pip install -r requirements.txt
+
+      - name: Lint (Ruff)
+        if: hashFiles('backend/**/*.py') != ''
+        working-directory: backend
+        run: ruff check .
+
+      - name: SAST (Bandit)
+        if: hashFiles('backend/app/**/*.py') != ''
+        working-directory: backend
+        run: bandit -r app -ll
+
+      - name: Dependency audit (pip-audit)
+        if: hashFiles('backend/requirements.txt') != ''
+        working-directory: backend
+        continue-on-error: true
+        run: pip-audit -r requirements.txt
+
+      - name: Tests (Pytest)
+        if: hashFiles('backend/tests/**/test_*.py') != ''
+        working-directory: backend
+        run: python -m pytest -v
+
+  frontend:
+    name: Frontend (Audit, Build, Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        if: hashFiles('frontend/package.json') != ''
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        if: hashFiles('frontend/package.json') != ''
+        working-directory: frontend
+        run: npm ci
+
+      - name: TypeScript check
+        if: hashFiles('frontend/tsconfig.json') != ''
+        working-directory: frontend
+        
+        run: npx tsc --noEmit
+
+      - name: Dependency audit (npm)
+        if: hashFiles('frontend/package.json') != ''
+        working-directory: frontend
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      - name: Build
+        if: hashFiles('frontend/package.json') != ''
+        working-directory: frontend
+        run: npm run build
+
+      - name: Tests
+        if: hashFiles('frontend/package.json') != ''
+        working-directory: frontend
+        run: npm test --if-present
+
+  security:
+    name: Docker Build & Trivy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Trivy filesystem & secrets
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+
+      - name: Build backend image
+        if: hashFiles('backend/Dockerfile') != ''
+        run: docker build -t flexwork-backend:ci ./backend
+
+      - name: Scan backend image
+        if: hashFiles('backend/Dockerfile') != ''
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: flexwork-backend:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Build frontend image
+        if: hashFiles('frontend/Dockerfile') != ''
+        run: docker build -t flexwork-frontend:ci ./frontend
+
+      - name: Scan frontend image
+        if: hashFiles('frontend/Dockerfile') != ''
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: flexwork-frontend:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
