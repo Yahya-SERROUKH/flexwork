@@ -1,16 +1,19 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Numeric,
     String,
     Text,
+    Time,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -42,6 +45,9 @@ class Mission(Base, TimestampMixin):
     )
     location_or_link: Mapped[str | None] = mapped_column(String(500))
     zone: Mapped[str | None] = mapped_column(String(150))
+    mission_date: Mapped[date] = mapped_column(Date, nullable=False)
+    start_time: Mapped[time] = mapped_column(Time(timezone=False), nullable=False)
+    end_time: Mapped[time] = mapped_column(Time(timezone=False), nullable=False)
     hourly_rate: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     estimated_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     is_flash: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -54,6 +60,9 @@ class Mission(Base, TimestampMixin):
         ),
         default=MissionStatus.OPEN,
     )
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Voir CancellationKind : qui est à l'origine de l'annulation.
+    cancellation_kind: Mapped[str | None] = mapped_column(String(30))
 
     client: Mapped["ClientProfile"] = relationship("ClientProfile", back_populates="missions")
     assigned_talent: Mapped["TalentProfile | None"] = relationship("TalentProfile")
@@ -77,6 +86,8 @@ class Mission(Base, TimestampMixin):
     __table_args__ = (
         CheckConstraint("hourly_rate >= 0", name="ck_mission_hourly_rate"),
         CheckConstraint("estimated_amount >= 0", name="ck_mission_amount"),
+        CheckConstraint("start_time < end_time", name="ck_mission_time_range"),
+        Index("ix_missions_talent_date", "assigned_talent_id", "mission_date"),
     )
 
 
