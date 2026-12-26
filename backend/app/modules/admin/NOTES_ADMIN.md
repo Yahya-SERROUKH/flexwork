@@ -2,6 +2,13 @@
 
 Journal des décisions, des hypothèses et des besoins hors périmètre.
 
+## À faire avant la Pull Request
+
+- [ ] Relancer **toute** la suite Pytest sur PostgreSQL 16, avec Python 3.12. `tests/admin/`
+  utilise SQLite, qui laisse passer des erreurs que PostgreSQL refuse (clés étrangères, par
+  exemple). La CI n'a pas de PostgreSQL et ne fait donc pas ce contrôle.
+- [ ] Vérifier que `main.py` contient les lignes de la partie 1.
+
 ## Changements demandés hors du module
 
 ### 1. `backend/app/main.py` : brancher le module admin (demandé à Yahya)

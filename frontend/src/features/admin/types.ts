@@ -80,3 +80,20 @@ export type Badge = {
 };
 
 export type BadgeFilters = { status: BadgeStatus | "" };
+
+export type WeekCount = {
+  /** Lundi de la semaine, par exemple « 2026-12-21 ». */
+  week_start: string;
+  count: number;
+};
+
+export type Activity = {
+  missions_this_month: number;
+  /** En pourcentage. Null tant qu'aucune candidature n'a reçu de décision. */
+  acceptance_rate: number | null;
+  active_users_this_week: number;
+  missions_by_week: WeekCount[];
+  pending_badges: number;
+  pending_badge_types: string[];
+  reported_accounts: number;
+};
