@@ -5,11 +5,13 @@ import { SkillRow } from "../components/SkillRow";
 import { card } from "../components/styles";
 import { ZoneForm } from "../components/ZoneForm";
 import { ZoneRow } from "../components/ZoneRow";
-import { useCatalogList } from "../hooks/useCatalogList";
+import { usePagedList } from "../hooks/usePagedList";
+
+const NO_SEARCH = { search: "" };
 
 export function AdminCatalogPage() {
-  const skills = useCatalogList(listSkills);
-  const zones = useCatalogList(listZones);
+  const skills = usePagedList(listSkills, NO_SEARCH);
+  const zones = usePagedList(listZones, NO_SEARCH);
 
   return (
     <main className="min-h-screen bg-[#f7f8fb] text-[#1b2a4a]">

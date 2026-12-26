@@ -1,4 +1,15 @@
-import type { Page, Skill, SkillInput, Zone } from "./types";
+import type {
+  Account,
+  AccountFilters,
+  Page,
+  Report,
+  ReportDecision,
+  ReportFilters,
+  SearchFilters,
+  Skill,
+  SkillInput,
+  Zone,
+} from "./types";
 
 const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const PAGE_SIZE = 20;
@@ -36,24 +47,36 @@ async function request<T>(path: string, method = "GET", body?: unknown): Promise
   return response.status === 204 ? (undefined as T) : response.json();
 }
 
-function listPath(resource: string, page: number, search: string): string {
+function listPath(resource: string, page: number, filters: Record<string, string>): string {
   const params = new URLSearchParams({ page: String(page), page_size: String(PAGE_SIZE) });
-  if (search) params.set("search", search);
+  for (const [name, value] of Object.entries(filters)) {
+    if (value) params.set(name, value);
+  }
   return `/${resource}?${params}`;
 }
 
-export const listSkills = (page: number, search: string) =>
-  request<Page<Skill>>(listPath("skills", page, search));
+export const listSkills = (page: number, filters: SearchFilters) =>
+  request<Page<Skill>>(listPath("skills", page, filters));
 export const createSkill = (data: SkillInput) => request<Skill>("/skills", "POST", data);
 export const updateSkill = (id: string, data: SkillInput) =>
   request<Skill>(`/skills/${id}`, "PATCH", data);
 export const deleteSkill = (id: string) => request<void>(`/skills/${id}`, "DELETE");
 
-export const listZones = (page: number, search: string) =>
-  request<Page<Zone>>(listPath("zones", page, search));
+export const listZones = (page: number, filters: SearchFilters) =>
+  request<Page<Zone>>(listPath("zones", page, filters));
 export const createZone = (name: string) => request<Zone>("/zones", "POST", { name });
 export const updateZone = (id: string, data: Partial<Omit<Zone, "id">>) =>
   request<Zone>(`/zones/${id}`, "PATCH", data);
+
+export const listAccounts = (page: number, filters: AccountFilters) =>
+  request<Page<Account>>(listPath("users", page, filters));
+export const updateAccount = (id: string, isActive: boolean) =>
+  request<Account>(`/users/${id}`, "PATCH", { is_active: isActive });
+
+export const listReports = (page: number, filters: ReportFilters) =>
+  request<Page<Report>>(listPath("reports", page, filters));
+export const closeReport = (id: string, decision: ReportDecision) =>
+  request<Report>(`/reports/${id}`, "PATCH", decision);
 
 export const errorMessage = (error: unknown) =>
   error instanceof ApiError ? error.message : "Une erreur est survenue. Réessayez.";

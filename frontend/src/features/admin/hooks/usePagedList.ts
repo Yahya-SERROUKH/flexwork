@@ -4,29 +4,30 @@ import type { Page } from "../types";
 
 const SEARCH_DELAY_MS = 250;
 
-export type CatalogListState<T> = {
+export type PagedListState<T, F> = {
   data: Page<T> | null;
   error: string | null;
-  search: string;
-  changeSearch: (search: string) => void;
+  filters: F;
+  changeFilters: (filters: Partial<F>) => void;
   changePage: (page: number) => void;
   reload: () => void;
 };
 
-/** Liste paginée avec recherche. `fetchPage` doit être une fonction stable. */
-export function useCatalogList<T>(
-  fetchPage: (page: number, search: string) => Promise<Page<T>>,
-): CatalogListState<T> {
-  const [query, setQuery] = useState({ page: 1, search: "" });
+/** Liste paginée avec filtres. `fetchPage` doit être une fonction stable. */
+export function usePagedList<T, F extends object>(
+  fetchPage: (page: number, filters: F) => Promise<Page<T>>,
+  initialFilters: F,
+): PagedListState<T, F> {
+  const [query, setQuery] = useState({ page: 1, filters: initialFilters });
   const [data, setData] = useState<Page<T> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Une réponse arrivée après un changement de recherche ou de page est ignorée.
+    // Une réponse arrivée après un changement de filtre ou de page est ignorée.
     let ignore = false;
     const load = async () => {
       try {
-        const result = await fetchPage(query.page, query.search);
+        const result = await fetchPage(query.page, query.filters);
         if (ignore) return;
         const lastPage = Math.max(1, Math.ceil(result.total / result.page_size));
         if (query.page > lastPage) {
@@ -39,7 +40,8 @@ export function useCatalogList<T>(
         if (!ignore) setError(errorMessage(cause));
       }
     };
-    const timer = setTimeout(load, query.search ? SEARCH_DELAY_MS : 0);
+    const searching = "search" in query.filters && query.filters.search !== "";
+    const timer = setTimeout(load, searching ? SEARCH_DELAY_MS : 0);
     return () => {
       ignore = true;
       clearTimeout(timer);
@@ -49,8 +51,12 @@ export function useCatalogList<T>(
   return {
     data,
     error,
-    search: query.search,
-    changeSearch: useCallback((search: string) => setQuery({ page: 1, search }), []),
+    filters: query.filters,
+    changeFilters: useCallback(
+      (filters: Partial<F>) =>
+        setQuery((current) => ({ page: 1, filters: { ...current.filters, ...filters } })),
+      [],
+    ),
     changePage: useCallback((page: number) => setQuery((current) => ({ ...current, page })), []),
     reload: useCallback(() => setQuery((current) => ({ ...current })), []),
   };

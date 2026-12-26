@@ -19,3 +19,46 @@ export type Zone = {
   name: string;
   is_active: boolean;
 };
+
+export type SearchFilters = { search: string };
+
+export type UserRole = "talent" | "client" | "admin";
+export type AccountStatus = "actif" | "signale" | "suspendu";
+
+export type Account = {
+  id: string;
+  name: string;
+  role: UserRole;
+  created_at: string;
+  status: AccountStatus;
+};
+
+/** Une valeur vide signifie « pas de filtre ». */
+export type AccountFilters = {
+  search: string;
+  role: UserRole | "";
+  status: AccountStatus | "";
+};
+
+export type ReportStatus = "en_attente" | "traite" | "rejete";
+
+export type Person = { id: string; name: string };
+
+export type Report = {
+  id: string;
+  reporter: Person;
+  reported_user: Person;
+  reason: string;
+  status: ReportStatus;
+  admin_note: string | null;
+  handled_by: Person | null;
+  created_at: string;
+  resolved_at: string | null;
+};
+
+export type ReportFilters = { status: ReportStatus | "" };
+
+export type ReportDecision = {
+  status: Exclude<ReportStatus, "en_attente">;
+  admin_note: string;
+};

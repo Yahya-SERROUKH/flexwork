@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createZone, deleteSkill, errorMessage, listSkills, updateZone } from "./api";
+import {
+  closeReport,
+  createZone,
+  deleteSkill,
+  errorMessage,
+  listAccounts,
+  listSkills,
+  updateAccount,
+  updateZone,
+} from "./api";
 
 const fetchMock = vi.fn<typeof fetch>();
 let token: string | null;
@@ -22,7 +31,7 @@ describe("requêtes", () => {
     const page = { items: [], total: 0, page: 2, page_size: 20 };
     fetchMock.mockResolvedValue(json(page));
 
-    expect(await listSkills(2, "café & thé")).toEqual(page);
+    expect(await listSkills(2, { search: "café & thé" })).toEqual(page);
 
     const [url, init] = fetchMock.mock.calls[0];
     const { pathname, searchParams } = new URL(String(url));
@@ -39,7 +48,7 @@ describe("requêtes", () => {
     token = null;
     fetchMock.mockResolvedValue(json({}));
 
-    await listSkills(1, "");
+    await listSkills(1, { search: "" });
 
     expect(fetchMock.mock.calls[0][1]?.headers).toEqual({});
   });
@@ -52,6 +61,33 @@ describe("requêtes", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toMatch(/\/admin\/zones\/1$/);
     expect(init).toMatchObject({ method: "PATCH", body: '{"is_active":false}' });
+  });
+
+  it("n'envoie que les filtres remplis", async () => {
+    fetchMock.mockResolvedValue(json({}));
+
+    await listAccounts(1, { search: "", role: "talent", status: "" });
+
+    const { pathname, searchParams } = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(pathname).toBe("/admin/users");
+    expect(Object.fromEntries(searchParams)).toEqual({ page: "1", page_size: "20", role: "talent" });
+  });
+
+  it("suspend un compte et clôt un signalement avec PATCH", async () => {
+    fetchMock.mockImplementation(async () => json({}));
+
+    await updateAccount("1", false);
+    await closeReport("2", { status: "rejete", admin_note: "Sans preuve" });
+
+    const calls = fetchMock.mock.calls.map(([url, init]) => [
+      new URL(String(url)).pathname,
+      init?.method,
+      init?.body,
+    ]);
+    expect(calls).toEqual([
+      ["/admin/users/1", "PATCH", '{"is_active":false}'],
+      ["/admin/reports/2", "PATCH", '{"status":"rejete","admin_note":"Sans preuve"}'],
+    ]);
   });
 
   it("accepte une réponse 204 sans contenu", async () => {

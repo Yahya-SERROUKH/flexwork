@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CatalogListState } from "../hooks/useCatalogList";
+import type { PagedListState } from "../hooks/usePagedList";
 import { AdminCatalogPage } from "../pages/AdminCatalogPage";
 import type { Zone } from "../types";
 import { CatalogList } from "./CatalogList";
@@ -16,12 +16,12 @@ const noop = () => {};
 const skill = { id: "1", name: "Barista", category: "Restauration", description: "Café" };
 const zone: Zone = { id: "1", name: "Anfa", is_active: true };
 
-function zoneList(state: Partial<CatalogListState<Zone>>): string {
+function zoneList(state: Partial<PagedListState<Zone, { search: string }>>): string {
   const list = {
     data: null,
     error: null,
-    search: "",
-    changeSearch: noop,
+    filters: { search: "" },
+    changeFilters: noop,
     changePage: noop,
     reload: noop,
     ...state,
@@ -59,7 +59,7 @@ describe("CatalogList", () => {
 
   it("distingue une liste vide d'une recherche sans résultat", () => {
     expect(zoneList({ data: page([]) })).toContain("Aucun élément dans les zones.");
-    expect(zoneList({ data: page([]), search: "x" })).toContain("Aucun résultat");
+    expect(zoneList({ data: page([]), filters: { search: "x" } })).toContain("Aucun résultat");
   });
 
   it("affiche la pagination seulement s'il y a plusieurs pages", () => {
