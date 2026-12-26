@@ -4,9 +4,11 @@ Journal des décisions, des hypothèses et des besoins hors périmètre.
 
 ## À faire avant la Pull Request
 
-- [ ] Relancer **toute** la suite Pytest sur PostgreSQL 16, avec Python 3.12. `tests/admin/`
+- [x] Relancer **toute** la suite Pytest sur PostgreSQL 16, avec Python 3.12. `tests/admin/`
   utilise SQLite, qui laisse passer des erreurs que PostgreSQL refuse (clés étrangères, par
   exemple). La CI n'a pas de PostgreSQL et ne fait donc pas ce contrôle.
+  - Fait le 26/12/2026 sur le commit `d546f49` : 237 tests réussis sur 237 (PostgreSQL 16.16,
+    Python 3.12.16). À refaire si le backend change, par exemple après une fusion.
 - [ ] Vérifier que `main.py` contient les lignes de la partie 1.
 
 ## Changements demandés hors du module
