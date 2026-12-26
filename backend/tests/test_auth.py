@@ -296,6 +296,6 @@ def test_send_code_builds_waggle_html_email(monkeypatch: pytest.MonkeyPatch) -> 
     assert any(part.get_content_type() == "text/plain" for part in parts)
     html_part = next(part for part in parts if part.get_content_type() == "text/html")
     html_body = html_part.get_payload(decode=True).decode()
-    assert "2 9 1 2 8 3" in html_body
-    assert "#E85B3C" in html_body
+    assert "291283" in html_body
+    assert "#1c2e6b" in html_body
     assert "Waggle" in html_body

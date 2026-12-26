@@ -94,13 +94,44 @@ def send_email(recipient: str, subject: str, body: str, html_body: str | None = 
         raise HTTPException(503, "Envoi impossible. Réessayez dans un instant.") from exc
 
 
+def _login_email_html(code: str) -> str:
+    return f"""<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Votre code de connexion Waggle</title></head>
+<body style="margin:0;background:#f6f2eb;color:#1c2e6b;font-family:Arial,Helvetica,sans-serif;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#f6f2eb">
+<tr><td align="center" style="padding:28px 12px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+ style="max-width:500px;background:#fffdfa;border:1px solid #dfdcd5;border-radius:18px;">
+<tr><td bgcolor="#1c2e6b" style="padding:20px 26px;border-radius:17px 17px 0 0;">
+<strong style="font-size:24px;letter-spacing:-1px;
+color:#ffffff;">Waggle<span style="color:#ffae8b;">.</span></strong>
+</td></tr>
+<tr><td style="padding:30px 26px 24px;">
+<h1 style="margin:0 0 10px;font-size:26px;line-height:1.2;color:#1c2e6b;">
+Confirmez votre connexion</h1>
+<p style="margin:0 0 22px;font-size:16px;line-height:1.5;color:#475569;">
+Saisissez ce code dans Waggle pour accéder à votre espace.</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+<tr><td align="center" bgcolor="#fff0e7"
+style="padding:20px 8px;border:1px solid #f3d2bf;border-radius:12px;">
+<code dir="ltr" style="display:inline-block;white-space:nowrap;user-select:all;
+-webkit-user-select:all;font-family:Consolas,monospace;font-weight:700;
+font-size:32px;letter-spacing:4px;color:#1c2e6b;">{html_escape.escape(code)}</code>
+<p style="margin:8px 0 0;font-size:14px;color:#704c3c;">Valable 10 minutes</p>
+</td></tr></table>
+<p style="margin:22px 0 0;font-size:14px;line-height:1.6;color:#475569;">Gardez ce code pour vous.
+Si vous n’avez pas demandé cette connexion, vous pouvez ignorer ce message.</p>
+</td></tr></table>
+</td></tr></table></body></html>"""
+
+
 def send_code(recipient: str, code: str):
-    text = f"Votre code Waggle est {code}. Il expire dans 10 minutes. Ne le partagez pas."
-    html_body = _render_html_email(
-        heading="Votre code de connexion Waggle",
-        intro=text,
-        code=code,
+    text = (
+        f"Votre code de connexion Waggle\n\n{code}\n\nValable 10 minutes. Gardez ce code pour vous."
     )
+    html_body = _login_email_html(code)
     send_email(recipient, "Votre code de confirmation Waggle", text, html_body)
 
 
