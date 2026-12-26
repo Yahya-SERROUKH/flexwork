@@ -8,6 +8,7 @@ from argon2.exceptions import VerificationError, VerifyMismatchError
 from app.core.config import Settings, get_settings
 
 COOKIE_NAME = "access_token"
+MFA_TOKEN_MINUTES = 5
 
 _password_hasher = PasswordHasher()
 
@@ -46,3 +47,21 @@ def decode_access_token(token: str, settings: Settings | None = None) -> dict | 
         return jwt.decode(token, config.jwt_secret_key, algorithms=[config.jwt_algorithm])
     except jwt.PyJWTError:
         return None
+
+
+def create_mfa_token(user_id: UUID, totp_enrolled: bool, settings: Settings | None = None) -> str:
+    """Sign a short-lived step token; it can never be used as a session cookie.
+
+    It deliberately lacks the ``email_step`` claim required by
+    ``dependencies.get_current_user`` and carries ``mfa_step`` instead.
+    """
+    config = settings or get_settings()
+    now = datetime.now(UTC)
+    payload = {
+        "sub": str(user_id),
+        "mfa_step": True,
+        "totp_enrolled": totp_enrolled,
+        "iat": now,
+        "exp": now + timedelta(minutes=MFA_TOKEN_MINUTES),
+    }
+    return jwt.encode(payload, config.jwt_secret_key, algorithm=config.jwt_algorithm)

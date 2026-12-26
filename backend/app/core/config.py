@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60
     cookie_secure: bool = False
+    admin_email: str = ""
+    admin_password: str = ""
+    admin_extra_emails: str = ""
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_sender: str = Field(
@@ -43,6 +46,12 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def admin_extra_email_list(self) -> list[str]:
+        return [
+            email.strip().lower() for email in self.admin_extra_emails.split(",") if email.strip()
+        ]
 
 
 @lru_cache

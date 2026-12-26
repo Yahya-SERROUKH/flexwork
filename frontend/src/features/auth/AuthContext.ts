@@ -6,6 +6,8 @@ export interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   completeLogin: (challenge: string, code: string) => Promise<AuthUser>;
+  verifyTotp: (mfaToken: string, code: string) => Promise<AuthUser>;
+  activateTotp: (mfaToken: string, code: string) => Promise<string[]>;
   register: (payload: RegisterPayload) => Promise<AuthUser>;
   logout: () => Promise<void>;
 }

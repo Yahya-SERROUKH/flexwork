@@ -6,6 +6,7 @@ can exercise real commits, unique constraints and rollbacks without a DB server.
 
 import uuid
 
+import pyotp
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, func, select
@@ -18,6 +19,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.database import Base, get_db
 from app.main import app
 from app.modules.auth.security import COOKIE_NAME, create_access_token
+from app.modules.auth.service import ensure_admin, promote_existing_to_admin
 from app.modules.clients.models import ClientProfile
 from app.modules.talents.models import TalentProfile
 from app.modules.users.models import User
@@ -207,3 +209,116 @@ def test_login_code_attempt_limit(client, mailbox):
             client.post("/auth/login/verify", json={**challenge, "code": wrong}).status_code == 401
         )
     assert client.post("/auth/login/verify", json={**challenge, "code": code}).status_code == 401
+
+
+def test_ensure_admin_is_idempotent_and_promote_existing(client, db_session) -> None:
+    admin, created = ensure_admin(db_session, "Boss@Waggle.ma", "motdepasse10")
+    assert created is True
+    assert admin.email == "boss@waggle.ma"
+    assert admin.role.value == "admin"
+
+    again, created_again = ensure_admin(db_session, "boss@waggle.ma", "autre_mdp_999")
+    assert created_again is False
+    assert again.id == admin.id
+    assert db_session.scalar(select(func.count()).select_from(User)) == 1
+
+    # Sans reset, l'ancien mot de passe reste le bon ; avec reset, il change.
+    assert (
+        client.post(
+            "/auth/login", json={"email": "boss@waggle.ma", "password": "motdepasse10"}
+        ).status_code
+        == 202
+    )
+    ensure_admin(db_session, "boss@waggle.ma", "nouveau_mdp_123", reset_password=True)
+    assert (
+        client.post(
+            "/auth/login", json={"email": "boss@waggle.ma", "password": "motdepasse10"}
+        ).status_code
+        == 401
+    )
+
+    client.post("/auth/register", json=TALENT_PAYLOAD)
+    promoted = promote_existing_to_admin(db_session, "AMINA@example.com")
+    assert promoted.role.value == "admin"
+    with pytest.raises(LookupError):
+        promote_existing_to_admin(db_session, "personne@exemple.ma")
+
+
+def test_register_admin_role_is_rejected(client) -> None:
+    response = client.post("/auth/register", json={**TALENT_PAYLOAD, "role": "admin"})
+    assert response.status_code == 422
+
+
+def test_admin_totp_enrollment_replay_and_backup_codes(client, db_session) -> None:
+    ensure_admin(db_session, "boss@waggle.ma", "motdepasse10")
+
+    start = client.post("/auth/login", json={"email": "boss@waggle.ma", "password": "motdepasse10"})
+    assert start.status_code == 202
+    assert "set-cookie" not in start.headers
+    payload = start.json()
+    assert payload["totp_enrolled"] is False
+    assert payload["totp_setup"]["qr_code_data_uri"].startswith("data:image/svg+xml;base64,")
+
+    # Le jeton d'étape MFA n'est jamais une session.
+    client.cookies.set(COOKIE_NAME, payload["mfa_token"])
+    assert client.get("/auth/me").status_code == 401
+
+    secret = payload["totp_setup"]["secret"]
+    real_code = pyotp.TOTP(secret).now()
+    wrong_code = "000000" if real_code != "000000" else "000001"
+    assert (
+        client.post(
+            "/auth/mfa/totp/activate",
+            json={"mfa_token": payload["mfa_token"], "code": wrong_code},
+        ).status_code
+        == 401
+    )
+
+    activated = client.post(
+        "/auth/mfa/totp/activate",
+        json={"mfa_token": payload["mfa_token"], "code": real_code},
+    )
+    assert activated.status_code == 200
+    assert len(activated.json()["backup_codes"]) == 8
+    assert "httponly" in activated.headers["set-cookie"].lower()
+    me = client.get("/auth/me")
+    assert me.json()["role"] == "admin"
+    assert me.json()["totp_enabled"] is True
+
+    stored = db_session.get(User, uuid.UUID(me.json()["id"]))
+    assert stored.totp_secret_encrypted != secret
+    assert secret not in stored.totp_secret_encrypted
+    assert stored.totp_pending_secret_encrypted is None
+
+    # Anti-rejeu : le même code TOTP ne peut pas servir deux fois.
+    second = client.post(
+        "/auth/login", json={"email": "boss@waggle.ma", "password": "motdepasse10"}
+    ).json()
+    assert second["totp_enrolled"] is True
+    assert (
+        client.post(
+            "/auth/mfa/totp/verify",
+            json={"mfa_token": second["mfa_token"], "code": real_code},
+        ).status_code
+        == 401
+    )
+
+    # Code de secours : un seul usage.
+    backup = activated.json()["backup_codes"][0]
+    assert (
+        client.post(
+            "/auth/mfa/totp/verify",
+            json={"mfa_token": second["mfa_token"], "code": backup},
+        ).status_code
+        == 200
+    )
+    third = client.post(
+        "/auth/login", json={"email": "boss@waggle.ma", "password": "motdepasse10"}
+    ).json()
+    assert (
+        client.post(
+            "/auth/mfa/totp/verify",
+            json={"mfa_token": third["mfa_token"], "code": backup},
+        ).status_code
+        == 401
+    )

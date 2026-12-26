@@ -69,8 +69,11 @@ export function RegisterPage() {
       await register(payload);
       const state = { created: true, email: payload.email };
       try {
-        const { challenge_id } = await login(payload.email, password);
-        navigate("/auth/connexion", { replace: true, state: { ...state, challenge_id } });
+        const result = await login(payload.email, password);
+        if (!("challenge_id" in result)) {
+          throw new Error("Connexion directe inattendue après inscription");
+        }
+        navigate("/auth/connexion", { replace: true, state: { ...state, challenge_id: result.challenge_id } });
       } catch (error) {
         navigate("/auth/connexion", { replace: true, state: {
           ...state, deliveryError: error instanceof Error ? error.message : "Envoi du code indisponible.",

@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     DateTime,
     Enum,
@@ -38,6 +39,12 @@ class User(Base, TimestampMixin):
         nullable=False,
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    totp_secret_encrypted: Mapped[str | None] = mapped_column(String(512))
+    totp_pending_secret_encrypted: Mapped[str | None] = mapped_column(String(512))
+    totp_last_step: Mapped[int | None] = mapped_column(Integer)
+    totp_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    totp_backup_code_hashes: Mapped[list[str] | None] = mapped_column(JSON)
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     phone_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     consent_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

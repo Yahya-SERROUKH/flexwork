@@ -90,6 +90,7 @@ class UserRead(BaseModel):
     email: EmailStr
     role: UserRole
     is_active: bool
+    totp_enabled: bool = False
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -98,3 +99,9 @@ class UserRead(BaseModel):
 class AuthResponse(BaseModel):
     message: str
     user: UserRead
+
+
+class TotpActivateResponse(AuthResponse):
+    """Returned once, at enrollment: recovery codes are shown a single time."""
+
+    backup_codes: list[str]

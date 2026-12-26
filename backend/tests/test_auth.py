@@ -69,6 +69,10 @@ class FakeDB:
                 user.created_at = datetime.now(UTC)
             if user.is_active is None:
                 user.is_active = True
+            if user.totp_enabled is None:
+                user.totp_enabled = False
+            if user.totp_attempts is None:
+                user.totp_attempts = 0
 
     def rollback(self) -> None:
         pass

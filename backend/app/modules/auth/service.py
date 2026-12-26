@@ -74,3 +74,55 @@ def authenticate_user(db: Session, email: str, password: str) -> User:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=SUSPENDED_ACCOUNT_MESSAGE)
 
     return user
+
+
+def ensure_admin(
+    db: Session, email: str, password: str, reset_password: bool = False
+) -> tuple[User, bool]:
+    """Create the bootstrap administrator once, or promote an existing account.
+
+    Idempotent: running it again never duplicates the account and never
+    overwrites the password unless ``reset_password`` is explicitly set.
+    Returns ``(user, created)``.
+    """
+    normalized = email.strip().lower()
+    if len(password) < 10:
+        raise ValueError("ADMIN_PASSWORD doit contenir au moins 10 caractères")
+
+    user = get_user_by_email(db, normalized)
+    if user is not None:
+        user.role = UserRole.ADMIN
+        user.is_active = True
+        if reset_password:
+            user.password_hash = hash_password(password)
+        db.commit()
+        db.refresh(user)
+        return user, False
+
+    user = User(
+        first_name="Admin",
+        last_name="Waggle",
+        email=normalized,
+        password_hash=hash_password(password),
+        role=UserRole.ADMIN,
+        is_active=True,
+        totp_enabled=False,
+        totp_attempts=0,
+        consent_accepted_at=datetime.now(UTC),
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user, True
+
+
+def promote_existing_to_admin(db: Session, email: str) -> User:
+    """Promote an already-registered account to administrator."""
+    user = get_user_by_email(db, email.strip().lower())
+    if user is None:
+        raise LookupError(f"Aucun compte pour {email}")
+    user.role = UserRole.ADMIN
+    user.is_active = True
+    db.commit()
+    db.refresh(user)
+    return user

@@ -9,6 +9,7 @@ export interface AuthUser {
   email: string;
   role: Role;
   is_active: boolean;
+  totp_enabled: boolean;
   created_at: string;
 }
 
@@ -99,10 +100,42 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   return body as T;
 }
 
-export function login(email: string, password: string): Promise<{ challenge_id: string }> {
-  return request<{ challenge_id: string }>("/auth/login", {
+export interface TotpSetup {
+  secret: string;
+  provisioning_uri: string;
+  qr_code_data_uri: string;
+}
+
+export interface LoginMfaResponse {
+  mfa_token: string;
+  totp_enrolled: boolean;
+  totp_setup: TotpSetup | null;
+}
+
+export type LoginStartResponse = { challenge_id: string } | LoginMfaResponse;
+
+export interface TotpActivateResponse extends AuthResponse {
+  backup_codes: string[];
+}
+
+export function login(email: string, password: string): Promise<LoginStartResponse> {
+  return request<LoginStartResponse>("/auth/login", {
     method: "POST",
     body: JSON.stringify({ email, password }),
+  });
+}
+
+export function verifyTotp(mfa_token: string, code: string): Promise<AuthResponse> {
+  return request<AuthResponse>("/auth/mfa/totp/verify", {
+    method: "POST",
+    body: JSON.stringify({ mfa_token, code }),
+  });
+}
+
+export function activateTotp(mfa_token: string, code: string): Promise<TotpActivateResponse> {
+  return request<TotpActivateResponse>("/auth/mfa/totp/activate", {
+    method: "POST",
+    body: JSON.stringify({ mfa_token, code }),
   });
 }
 

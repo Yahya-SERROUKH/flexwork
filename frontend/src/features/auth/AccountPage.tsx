@@ -45,6 +45,12 @@ export function AccountPage() {
         Connecté en tant que <span className="font-medium text-[#1C2E6B]">{user.email}</span>
       </p>
 
+      {user.role === "admin" ? (
+        <p className="mt-3 inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+          Administrateur · 2FA Google Authenticator {user.totp_enabled ? "activée" : "non activée"}
+        </p>
+      ) : null}
+
       {error ? (
         <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}

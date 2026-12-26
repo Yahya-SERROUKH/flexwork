@@ -24,7 +24,7 @@ describe("auth API client", () => {
 
     const result = await login("amina@example.com", "motdepasse10");
 
-    expect(result.challenge_id).toBe("challenge");
+    expect("challenge_id" in result && result.challenge_id).toBe("challenge");
     expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/auth/login`, {
       credentials: "include",
       headers: { "Content-Type": "application/json" },
