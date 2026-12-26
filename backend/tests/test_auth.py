@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.main import app as main_app
-from app.modules.auth import dependencies, service
+from app.modules.auth import dependencies, email_challenge, service
 from app.modules.auth.dependencies import require_roles
 from app.modules.auth.security import (
     COOKIE_NAME,
@@ -258,3 +258,44 @@ def test_require_roles_enforces_rbac(fake_db: FakeDB) -> None:
 
     user.role = UserRole.ADMIN
     assert role_client.get("/admin-only").status_code == 200
+
+
+def test_send_code_builds_waggle_html_email(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent: dict[str, object] = {}
+
+    class FakeSMTP:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+
+        def __enter__(self) -> "FakeSMTP":
+            return self
+
+        def __exit__(self, *args: object) -> bool:
+            return False
+
+        def send_message(self, message: object) -> None:
+            sent["message"] = message
+
+    monkeypatch.setattr(email_challenge.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(
+        email_challenge,
+        "get_settings",
+        lambda: Settings(
+            smtp_host="127.0.0.1",
+            smtp_port=1025,
+            smtp_sender="bendidikaoutar05@gmail.com",
+            smtp_allow_plaintext=True,
+        ),
+    )
+
+    email_challenge.send_code("bendidi.kaoutar@etu.uae.ac.ma", "291283")
+
+    message = sent["message"]
+    assert message["From"] == "Waggle <bendidikaoutar05@gmail.com>"
+    parts = list(message.walk())
+    assert any(part.get_content_type() == "text/plain" for part in parts)
+    html_part = next(part for part in parts if part.get_content_type() == "text/html")
+    html_body = html_part.get_payload(decode=True).decode()
+    assert "2 9 1 2 8 3" in html_body
+    assert "#E85B3C" in html_body
+    assert "Waggle" in html_body
