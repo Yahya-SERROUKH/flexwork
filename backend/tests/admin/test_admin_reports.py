@@ -83,6 +83,10 @@ def test_reports_are_oldest_first_filtered_and_paginated(
         body = admin_client.get("/admin/reports", params=params).json()
         return [item["reason"] for item in body["items"]]
 
+    def total(**params: object) -> int:
+        return admin_client.get("/admin/reports", params=params).json()["total"]
+
+    assert (total(), total(status="en_attente"), total(page_size=1)) == (3, 2, 3)
     assert reasons() == ["Jour 1", "Jour 2", "Jour 3"]
     assert reasons(status="en_attente") == ["Jour 1", "Jour 3"]
     assert reasons(status="rejete") == []

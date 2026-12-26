@@ -12,6 +12,9 @@ from app.modules.admin.schemas import (
     AccountOut,
     AccountParams,
     AccountUpdate,
+    BadgeOut,
+    BadgeParams,
+    BadgeReview,
     Page,
     ReportClose,
     ReportOut,
@@ -90,3 +93,13 @@ def list_reports(db: Db, params: Annotated[ReportParams, Query()]) -> Page[Repor
 @router.patch("/reports/{report_id}")
 def close_report(db: Db, admin: CurrentAdmin, report_id: uuid.UUID, data: ReportClose) -> ReportOut:
     return service.close_report(db, admin, report_id, data)
+
+
+@router.get("/badges")
+def list_badges(db: Db, params: Annotated[BadgeParams, Query()]) -> Page[BadgeOut]:
+    return service.list_badges(db, params)
+
+
+@router.patch("/badges/{badge_id}")
+def review_badge(db: Db, admin: CurrentAdmin, badge_id: uuid.UUID, data: BadgeReview) -> BadgeOut:
+    return service.review_badge(db, admin, badge_id, data)

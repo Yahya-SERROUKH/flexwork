@@ -99,6 +99,24 @@ Aucune route ne permet à un talent ou à un client de signaler un compte. Le mo
 seulement lister et clore. Le module qui créera un `Report` doit laisser le statut par défaut,
 `en_attente`.
 
+### 10. Module users : table `verification_badges`
+
+- **Création des demandes** : aucune route ne permet encore de demander un badge. Elle doit
+  laisser le statut par défaut, `en_attente`.
+- **Nouvelle demande après un refus** : la contrainte `uq_user_badge` n'accepte qu'une ligne par
+  utilisateur et par type. Il faut remettre la même ligne `en_attente`, changer `proof_url` et
+  `requested_at`, et vider `reviewed_by_id` et `reviewed_at`.
+- **Motif de refus** : aucune colonne ne permet de l'enregistrer. Proposition : ajouter
+  `rejection_reason` (texte, facultatif), pour que l'utilisateur sache quoi corriger.
+- **Types de badge** : `badge_type` est un texte libre. Fixer une liste commune (étudiant,
+  téléphone, e-mail).
+
+### 11. Stockage des justificatifs
+
+Une carte étudiante est une donnée personnelle (loi 09-08). Le fichier derrière `proof_url` ne
+doit pas être accessible à toute personne qui a le lien : prévoir un accès réservé aux admins ou
+un lien qui expire, et une durée de conservation.
+
 ## Décisions
 
 - **Zones** : une zone est désactivée (`is_active = false`), jamais supprimée. Son nom est
@@ -111,6 +129,11 @@ seulement lister et clore. Le module qui créera un `Report` doit laisser le sta
 - **Signalements** : `en_attente`, puis `traite` ou `rejete`, avec une note obligatoire. Un
   signalement clos n'est plus modifiable, et un admin ne traite pas un signalement qui le vise.
   Clore un signalement ne suspend jamais le compte automatiquement.
+- **Badges** : `en_attente`, puis `valide` ou `refuse`, sans motif. La décision est définitive et
+  un admin ne décide pas de sa propre demande. Valider un badge ne modifie ni
+  `email_verified_at`, ni `phone_verified_at` : c'est le rôle du module auth.
+- **Liens des justificatifs** : l'API ne renvoie que les liens `http` et `https`. Sinon,
+  `proof_url` vaut `null` et `proof_blocked` vaut `true`.
 - **Données des comptes** : l'API ne renvoie ni e-mail, ni téléphone, ni `password_hash`. La
   recherche accepte quand même l'e-mail.
 - **Journal** : `admin_action_logs` enregistre qui, quoi, quand et sur quelle cible. Il n'a

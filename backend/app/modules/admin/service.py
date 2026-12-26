@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
@@ -12,6 +13,10 @@ from app.modules.admin.schemas import (
     AccountParams,
     AccountStatus,
     AccountUpdate,
+    BadgeOut,
+    BadgeParams,
+    BadgeReview,
+    BadgeStatus,
     Page,
     PersonOut,
     ReportClose,
@@ -26,7 +31,7 @@ from app.modules.admin.schemas import (
     ZoneUpdate,
 )
 from app.modules.talents.models import Skill
-from app.modules.users.models import User
+from app.modules.users.models import User, VerificationBadge
 from app.shared.enums import UserRole
 
 SKILL_EXISTS = "Cette compétence existe déjà."
@@ -243,3 +248,56 @@ def close_report(db: Session, admin: User, report_id: uuid.UUID, data: ReportClo
     repository.add_action_log(db, admin.id, action, "report", report.id)
     db.commit()
     return _report_out(report)
+
+
+def _is_safe_link(url: str) -> bool:
+    # Le lien vient de l'utilisateur : « javascript: », « data: », etc. sont refusés.
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    return parts.scheme in ("http", "https") and bool(parts.netloc)
+
+
+def _badge_out(badge: VerificationBadge) -> BadgeOut:
+    is_safe = bool(badge.proof_url) and _is_safe_link(badge.proof_url)
+    return BadgeOut(
+        id=badge.id,
+        user=_person_out(badge.user),
+        badge_type=badge.badge_type,
+        proof_url=badge.proof_url if is_safe else None,
+        proof_blocked=bool(badge.proof_url) and not is_safe,
+        status=badge.status,
+        requested_at=badge.requested_at,
+        reviewed_by=_person_out(badge.reviewer) if badge.reviewer else None,
+        reviewed_at=badge.reviewed_at,
+    )
+
+
+def list_badges(db: Session, params: BadgeParams) -> Page[BadgeOut]:
+    badges, total = repository.list_badges(db, params)
+    return Page(
+        items=[_badge_out(badge) for badge in badges],
+        total=total,
+        page=params.page,
+        page_size=params.page_size,
+    )
+
+
+def review_badge(db: Session, admin: User, badge_id: uuid.UUID, data: BadgeReview) -> BadgeOut:
+    # Le verrou empêche deux admins de décider en même temps.
+    badge = repository.get_for_update(db, VerificationBadge, badge_id)
+    if badge is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Demande de badge introuvable.")
+    if badge.user_id == admin.id:
+        raise _conflict("Vous ne pouvez pas décider de votre propre demande de badge.")
+    if badge.status != BadgeStatus.PENDING.value:
+        raise _conflict("Cette demande de badge a déjà été traitée.")
+    # email_verified_at et phone_verified_at ne changent pas : c'est le rôle du module auth.
+    badge.status = data.status.value
+    badge.reviewer = admin
+    badge.reviewed_at = datetime.now(UTC)
+    action = "badge.approve" if data.status == BadgeStatus.APPROVED else "badge.reject"
+    repository.add_action_log(db, admin.id, action, "badge", badge.id)
+    db.commit()
+    return _badge_out(badge)

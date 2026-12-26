@@ -153,3 +153,30 @@ class ReportOut(BaseModel):
     handled_by: PersonOut | None
     created_at: datetime
     resolved_at: datetime | None
+
+
+class BadgeStatus(str, enum.Enum):
+    PENDING = "en_attente"
+    APPROVED = "valide"
+    REJECTED = "refuse"
+
+
+class BadgeParams(PageParams):
+    status: BadgeStatus | None = None
+
+
+class BadgeReview(InputModel):
+    status: Literal[BadgeStatus.APPROVED, BadgeStatus.REJECTED]
+
+
+class BadgeOut(BaseModel):
+    id: uuid.UUID
+    user: PersonOut
+    badge_type: str
+    proof_url: str | None
+    # Vrai si un justificatif existe mais que son lien n'est pas sûr : il n'est pas renvoyé.
+    proof_blocked: bool
+    status: str
+    requested_at: datetime
+    reviewed_by: PersonOut | None
+    reviewed_at: datetime | None
