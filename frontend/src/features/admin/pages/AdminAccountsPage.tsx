@@ -1,12 +1,14 @@
-import { listAccounts, listReports } from "../api";
+import { closeReport, listAccounts, listReports } from "../api";
 import { AccountRow } from "../components/AccountRow";
 import { FilterSelect } from "../components/FilterSelect";
 import { PagedList } from "../components/PagedList";
 import { ReportItem } from "../components/ReportItem";
 import { SearchInput } from "../components/SearchInput";
-import { card } from "../components/styles";
+import { card, errorBox } from "../components/styles";
+import { useAction } from "../hooks/useAction";
 import { usePagedList } from "../hooks/usePagedList";
 import { ACCOUNT_STATUS_LABELS, REPORT_STATUS_LABELS, ROLE_LABELS } from "../labels";
+import { runThenReload } from "../runThenReload";
 import type { AccountFilters, ReportFilters } from "../types";
 
 const ALL_ACCOUNTS: AccountFilters = { search: "", role: "", status: "" };
@@ -19,6 +21,7 @@ const REPORT_STATUS_OPTIONS = { "": "Tous les statuts", ...REPORT_STATUS_LABELS 
 export function AdminAccountsPage() {
   const accounts = usePagedList(listAccounts, ALL_ACCOUNTS);
   const reports = usePagedList(listReports, PENDING_REPORTS);
+  const { busy, error, run } = useAction();
 
   // Clore un signalement peut changer le statut « Signalé » d'un compte.
   const reloadAll = () => {
@@ -91,6 +94,12 @@ export function AdminAccountsPage() {
               />
             </div>
           </div>
+          {/* Au-dessus de la liste : le message reste visible si le signalement disparaît. */}
+          {error && (
+            <p role="alert" className={`${errorBox} sticky top-4 z-10`}>
+              {error}
+            </p>
+          )}
           <PagedList
             label="signalements"
             list={reports}
@@ -104,7 +113,13 @@ export function AdminAccountsPage() {
               <ul className="divide-y divide-[#dfe4ee]">
                 {items.map((report) => (
                   <li key={report.id} className="py-4">
-                    <ReportItem report={report} onChange={reloadAll} />
+                    <ReportItem
+                      report={report}
+                      busy={busy}
+                      onClose={(decision) =>
+                        run(() => runThenReload(() => closeReport(report.id, decision), reloadAll))
+                      }
+                    />
                   </li>
                 ))}
               </ul>

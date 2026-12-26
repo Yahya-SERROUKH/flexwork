@@ -75,7 +75,7 @@ describe("AccountRow", () => {
 
 describe("ReportItem", () => {
   it("affiche un signalement en attente avec le bouton Traiter", () => {
-    const output = html(<ReportItem report={report} onChange={noop} />);
+    const output = html(<ReportItem report={report} busy={false} onClose={async () => true} />);
 
     for (const text of [
       "Adil Moussaoui",
@@ -96,7 +96,7 @@ describe("ReportItem", () => {
       handled_by: { id: "9", name: "Admin Test" },
       resolved_at: "2026-11-03T12:00:00Z",
     };
-    const output = html(<ReportItem report={closed} onChange={noop} />);
+    const output = html(<ReportItem report={closed} busy={false} onClose={async () => true} />);
 
     expect(output).toContain("Sans preuve");
     expect(output).toContain("Clos le 03/11/2026 par Admin Test");
@@ -105,7 +105,7 @@ describe("ReportItem", () => {
 
   it("n'interprète pas le HTML contenu dans un motif", () => {
     const output = html(
-      <ReportItem report={{ ...report, reason: "<img src=x>" }} onChange={noop} />,
+      <ReportItem report={{ ...report, reason: "<img src=x>" }} busy={false} onClose={async () => true} />,
     );
 
     expect(output).not.toContain("<img");
@@ -114,7 +114,7 @@ describe("ReportItem", () => {
 
 describe("ReportForm", () => {
   it("rend la décision et la note obligatoires, sans choix par défaut", () => {
-    const output = html(<ReportForm onSubmit={async () => {}} onCancel={noop} />);
+    const output = html(<ReportForm busy={false} onSubmit={noop} onCancel={noop} />);
 
     expect(output.match(/type="radio"[^>]*required=""/g)).toHaveLength(2);
     expect(output).toMatch(/<textarea[^>]*required=""/);

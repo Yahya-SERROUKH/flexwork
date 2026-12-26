@@ -1,8 +1,7 @@
 import { useState } from "react";
 import type { SubmitEvent } from "react";
-import { useAction } from "../hooks/useAction";
 import type { ReportDecision } from "../types";
-import { errorBox, input, primaryButton, secondaryButton } from "./styles";
+import { input, primaryButton, secondaryButton } from "./styles";
 
 const DECISIONS = {
   traite: "Traité (signalement fondé)",
@@ -10,18 +9,18 @@ const DECISIONS = {
 };
 
 type Props = {
-  onSubmit: (decision: ReportDecision) => Promise<unknown>;
+  busy: boolean;
+  onSubmit: (decision: ReportDecision) => void;
   onCancel: () => void;
 };
 
-export function ReportForm({ onSubmit, onCancel }: Props) {
+export function ReportForm({ busy, onSubmit, onCancel }: Props) {
   const [status, setStatus] = useState<ReportDecision["status"] | null>(null);
   const [note, setNote] = useState("");
-  const { busy, error, run } = useAction();
 
-  const submit = async (event: SubmitEvent) => {
+  const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    if (status) await run(() => onSubmit({ status, admin_note: note.trim() }));
+    if (status) onSubmit({ status, admin_note: note.trim() });
   };
 
   return (
@@ -52,11 +51,6 @@ export function ReportForm({ onSubmit, onCancel }: Props) {
           onChange={(event) => setNote(event.target.value)}
         />
       </label>
-      {error && (
-        <p role="alert" className={errorBox}>
-          {error}
-        </p>
-      )}
       <div className="flex flex-wrap gap-2">
         <button type="submit" className={primaryButton} disabled={busy}>
           Clore le signalement

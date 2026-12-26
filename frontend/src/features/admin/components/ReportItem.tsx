@@ -1,15 +1,19 @@
 import { useState } from "react";
-import { closeReport } from "../api";
 import { formatDate, REPORT_STATUS_LABELS } from "../labels";
-import type { Report } from "../types";
+import type { Report, ReportDecision } from "../types";
 import { ReportForm } from "./ReportForm";
 import { grayTag, greenTag, muted, redTag, secondaryButton } from "./styles";
 
 const STATUS_TAGS = { en_attente: redTag, traite: greenTag, rejete: grayTag };
 
-type Props = { report: Report; onChange: () => void };
+type Props = {
+  report: Report;
+  busy: boolean;
+  /** Renvoie vrai si le signalement est clos. */
+  onClose: (decision: ReportDecision) => Promise<boolean>;
+};
 
-export function ReportItem({ report, onChange }: Props) {
+export function ReportItem({ report, busy, onClose }: Props) {
   const [open, setOpen] = useState(false);
   const pending = report.status === "en_attente";
 
@@ -48,10 +52,9 @@ export function ReportItem({ report, onChange }: Props) {
       </div>
       {pending && open && (
         <ReportForm
+          busy={busy}
           onSubmit={async (decision) => {
-            await closeReport(report.id, decision);
-            setOpen(false);
-            onChange();
+            if (await onClose(decision)) setOpen(false);
           }}
           onCancel={() => setOpen(false)}
         />

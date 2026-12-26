@@ -1,12 +1,12 @@
-import { listBadges } from "../api";
+import { listBadges, reviewBadge } from "../api";
 import { BadgeItem } from "../components/BadgeItem";
 import { FilterSelect } from "../components/FilterSelect";
 import { PagedList } from "../components/PagedList";
 import { card, errorBox, muted } from "../components/styles";
-import { decideBadge } from "../decideBadge";
 import { useAction } from "../hooks/useAction";
 import { usePagedList } from "../hooks/usePagedList";
 import { BADGE_STATUS_LABELS } from "../labels";
+import { runThenReload } from "../runThenReload";
 import type { BadgeFilters } from "../types";
 
 const PENDING_BADGES: BadgeFilters = { status: "en_attente" };
@@ -57,7 +57,7 @@ export function AdminBadgesPage() {
                       badge={badge}
                       busy={busy}
                       onDecide={(status) =>
-                        run(() => decideBadge(badge.id, status, badges.reload))
+                        run(() => runThenReload(() => reviewBadge(badge.id, status), badges.reload))
                       }
                     />
                   </li>
