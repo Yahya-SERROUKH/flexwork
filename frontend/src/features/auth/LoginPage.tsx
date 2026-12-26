@@ -7,6 +7,7 @@ import { useAuth } from "./AuthContext";
 import { ApiError, login } from "./api";
 import type { TotpSetup } from "./api";
 import { Field } from "./Field";
+import { useResetOnBfcache } from "./useResetOnBfcache";
 
 export function LoginPage() {
   const { completeLogin, verifyTotp, activateTotp } = useAuth();
@@ -23,6 +24,19 @@ export function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(location.state?.deliveryError ?? null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+
+  // Coming back with the browser button must not resurrect typed credentials.
+  useResetOnBfcache(() => {
+    setEmail("");
+    setPassword("");
+    setCode("");
+    setChallenge("");
+    setMfaToken("");
+    setTotpSetup(null);
+    setBackupCodes(null);
+    setErrorMessage(null);
+    setFieldErrors({});
+  });
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
