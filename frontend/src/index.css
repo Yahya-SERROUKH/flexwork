@@ -1,1 +1,53 @@
 @import "tailwindcss";
+@import "@fontsource-variable/figtree";
+
+@theme {
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+
+  --color-ink: #1b2a4a;
+  --color-brand: #2f5190;
+  --color-brand-dark: #26447b;
+  --color-danger: #d93a26;
+  --color-danger-soft: #fbe1dd;
+  --color-danger-ink: #a32615;
+  --color-coral: #e5432f;
+  --color-peach: #f3c9a2;
+  --color-peach-soft: #fbe9d6;
+  --color-cream: #f7ebda;
+  --color-sand: #ead6b5;
+  --color-clay: #b93a22;
+  --color-sky: #c3d3f0;
+  --color-muted: #56617b;
+  --color-mist: #e6eaf3;
+  --color-canvas: #f7f8fb;
+  --color-line: #dfe4ee;
+  --color-line-strong: #c5cee1;
+  --color-success: #1b7047;
+  --color-success-soft: #e2f3ea;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink text-[15px] leading-normal antialiased;
+    overflow-x: clip;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid #86a5dd;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

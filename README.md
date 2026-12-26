@@ -9,6 +9,19 @@
 - Santé de l'API : http://localhost:8000/health
 - PostgreSQL : localhost:5432
 
+Un port est déjà pris ? Changer `BACKEND_PORT`, `FRONTEND_PORT` ou `POSTGRES_PORT` dans `.env`, et adapter `VITE_API_URL` et `CORS_ORIGINS`.
+
+### Données de démonstration
+`docker compose exec backend python -m app.seed` crée des talents, des missions et un compte client. La commande affiche les identifiants et le code du QR de la mission du jour. La relancer remet ces données à la date du jour ; seuls les comptes en `@waggle.test` sont supprimés.
+
+### Tests
+- Backend : `docker compose exec backend python -m pytest`
+- Frontend : `npm test`, `npm run lint` et `npm run build` dans `frontend/`
+- Navigateur (parcours complet, tailles d'écran, accessibilité) : `npm run test:e2e` dans `frontend/`, avec Google Chrome installé et l'application lancée. Remet à zéro les données de démonstration.
+- Requêtes simultanées : ces tests ont besoin de PostgreSQL, sur une base à part (elle est vidée à chaque test) :
+  1. `docker compose exec db createdb -U flexwork flexwork_test`
+  2. `docker compose exec -e TEST_DATABASE_URL=postgresql+psycopg://flexwork:flexwork_dev_password@db:5432/flexwork_test backend python -m pytest`
+
 ## Versions communes
 Python 3.12, Node 24, PostgreSQL 16, SQLAlchemy 2.0, React 19, Vite 8, TypeScript 7, Tailwind 4.
 
