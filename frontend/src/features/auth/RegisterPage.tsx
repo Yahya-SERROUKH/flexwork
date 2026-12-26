@@ -7,6 +7,7 @@ import { useAuth } from "./AuthContext";
 import { ApiError, login } from "./api";
 import type { RegisterPayload } from "./api";
 import { Field, SelectField } from "./Field";
+import { PasswordStrength } from "./PasswordStrength";
 import { RoleTabs } from "./RoleTabs";
 import type { AccountRole } from "./RoleTabs";
 import { SECTORS, ZONES } from "./constants";
@@ -16,6 +17,8 @@ export function RegisterPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [role, setRole] = useState<AccountRole>(() => params.get("role") === "client" ? "client" : "talent");
+  const [step, setStep] = useState(0);
+  const lastStep = role === "client" ? 2 : 1;
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -34,6 +37,8 @@ export function RegisterPage() {
     event.preventDefault();
     setErrorMessage(null);
     setFieldErrors({});
+
+    if (step < lastStep) { setStep(step + 1); return; }
 
     if (password.length < 10) {
       setFieldErrors({ password: "Le mot de passe doit contenir au moins 10 caractères" });
@@ -83,6 +88,8 @@ export function RegisterPage() {
       if (error instanceof ApiError) {
         setErrorMessage(error.message);
         setFieldErrors(error.fieldErrors);
+        if (["first_name", "last_name", "email", "phone_number", "zone"].some(key => key in error.fieldErrors)) setStep(0);
+        else if (role === "client" && ["company_name", "sector", "address"].some(key => key in error.fieldErrors)) setStep(1);
       } else {
         setErrorMessage("Une erreur inattendue est survenue.");
       }
@@ -95,7 +102,10 @@ export function RegisterPage() {
     <AuthLayout view={role}>
       <h1 className="mb-6 text-3xl font-bold">Créer un compte</h1>
 
-      <RoleTabs value={role} onChange={setRole} />
+      {step === 0 && <RoleTabs value={role} onChange={setRole} />}
+      <p aria-live="polite" className="mb-3 text-sm font-semibold text-slate-600">
+        {step + 1} / {lastStep + 1} · {step === 0 ? "Coordonnées" : step === lastStep ? "Sécurité du compte" : "Votre activité"}
+      </p>
 
       {errorMessage ? (
         <div
@@ -107,6 +117,7 @@ export function RegisterPage() {
       ) : null}
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        {step === 0 && <>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label="Prénom"
@@ -163,7 +174,8 @@ export function RegisterPage() {
           </SelectField>
         </div>
 
-        {role === "client" ? (
+        </>}
+        {role === "client" && step === 1 ? (
           <div className="space-y-4 rounded-xl border border-[#1C2E6B]/10 bg-[#FBF6EE] p-4">
             <Field
               label="Nom ou raison sociale"
@@ -196,17 +208,20 @@ export function RegisterPage() {
           </div>
         ) : null}
 
-        <Field
-          label="Mot de passe"
-          type="password"
-          autoComplete="new-password"
-          minLength={10}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          error={fieldErrors.password}
-          hint="10 caractères au minimum"
-          required
-        />
+        {step === lastStep && <>
+        <div>
+          <Field
+            label="Mot de passe"
+            type="password"
+            autoComplete="new-password"
+            minLength={10}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            error={fieldErrors.password}
+            required
+          />
+          <PasswordStrength password={password} />
+        </div>
 
         <label className="block text-xs text-[#6B7280]">
           <input
@@ -224,13 +239,17 @@ export function RegisterPage() {
           </span>
         ) : null}
 
+        </>}
+        <div className="flex gap-3">
+          {step > 0 && <button type="button" disabled={submitting} onClick={() => setStep(step - 1)} className="rounded-xl border border-slate-300 px-4">Retour</button>}
         <button
           type="submit"
           disabled={submitting}
           className="w-full rounded-xl bg-[#1C2E6B] py-3 font-semibold text-white transition hover:bg-[#14224F] disabled:opacity-60"
         >
-          {submitting ? "Création..." : "Créer mon compte"}
+          {step < lastStep ? "Continuer" : submitting ? "Création..." : "Créer mon compte"}
         </button>
+        </div>
       </form>
 
       <p className="mt-5 text-center text-sm text-[#6B7280]">

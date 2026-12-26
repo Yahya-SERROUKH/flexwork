@@ -27,56 +27,17 @@
   font-family: Georgia, serif;
   font-weight: 500;
 }
-.mission-estimate {
-  padding: clamp(1.3rem, 3vw, 2.5rem);
-  background: #1c2e6b;
-  color: white;
-  border-radius: 1.5rem;
-}
-:focus-visible { outline: 3px solid #b64930; outline-offset: 3px; }
+:focus-visible { outline: 2px solid #738bbc; outline-offset: 3px; }
 @media (min-width: 800px) {
   .hero-grid { grid-template-columns: 1.2fr 1fr; gap: 3rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-entry="agenda"] {
-    --bounce-distance: clamp(72px, 12vh, 128px);
-    transform-origin: center top;
-  }
-  [data-entry="agenda"][data-visible="false"] {
-    opacity: .6;
-    transform: translateY(var(--bounce-distance)) scale(.94);
-  }
-  [data-entry="agenda"][data-visible="true"] {
-    animation: section-arrival 1550ms both;
-  }
-  @keyframes section-arrival {
-    0% {
-      opacity: .6;
-      transform: translateY(var(--bounce-distance)) scale(.94);
-      animation-timing-function: cubic-bezier(.3, .05, .35, 1);
-    }
-    44% {
-      opacity: 1;
-      transform: translateY(calc(-.32 * var(--bounce-distance))) scale(1.012);
-      animation-timing-function: ease-in-out;
-    }
-    67% {
-      transform: translateY(calc(.14 * var(--bounce-distance))) scale(.996);
-      animation-timing-function: ease-in-out;
-    }
-    85% {
-      transform: translateY(calc(-.05 * var(--bounce-distance)));
-      animation-timing-function: ease-in-out;
-    }
-    100% { transform: none; }
-  }
+  [data-entry="agenda"][data-visible="true"] { animation: agenda-arrival .45s ease-out; }
+  @keyframes agenda-arrival { from { translate: 0 10px; } to { translate: 0; } }
 
   [data-entry="intro"][data-visible="true"] h1 {
     animation: headline-reveal 1.1s cubic-bezier(.2,.7,.2,1) both;
-  }
-  [data-entry="intro"][data-visible="true"] .mission-estimate {
-    animation: planner-settle 1.3s ease-out both;
   }
   [data-entry="roles"][data-visible="true"] {
     animation: role-unfold 1.2s cubic-bezier(.22,.8,.25,1) both;
@@ -85,11 +46,6 @@
   @keyframes headline-reveal {
     from { clip-path: inset(0 0 100%); translate: 0 1rem; }
     to { clip-path: inset(-5%); translate: 0; }
-  }
-  @keyframes planner-settle {
-    from { transform: translateX(2rem) rotate(5deg); opacity: .35; }
-    70% { transform: rotate(-1deg); }
-    to { transform: none; opacity: 1; }
   }
   @keyframes role-unfold {
     from { transform: perspective(900px) rotateX(-17deg) scale(.9); opacity: .4; }
@@ -194,4 +150,65 @@
   .nav-switch[data-arriving="right"]::before { animation: switch-right .38s ease-out; }
   @keyframes switch-left { from { transform: translateX(100%); } to { transform: none; } }
   @keyframes switch-right { from { transform: none; } to { transform: translateX(100%); } }
+}
+
+.public-header { position: sticky; top: 0; z-index: 60; background: #fffdf9; border-bottom: 1px solid #e1e4e8; color: #1c2e6b; }
+.public-nav, .public-footer > div { max-width: 82rem; margin: auto; padding-inline: clamp(1rem, 4vw, 3rem); display: flex; align-items: center; justify-content: space-between; }
+.public-nav { height: 59px; }
+.public-footer { color: #344262; background: #fffdf9; border-top: 1px solid #e1e4e8; font-size: .8rem; }
+.public-footer > div { min-height: 44px; }
+.public-footer nav { display: flex; align-items: center; gap: 1.25rem; }
+.public-footer a:hover { text-decoration: underline; }
+.auth-screen { min-height: calc(100dvh - 60px); display: flex; flex-direction: column; background: #f6f3ec; color: #1c2e6b; }
+.auth-screen main { align-items: center; justify-content: center; }
+.auth-spread { margin: .75rem auto; width: min(calc(100% - 2rem), 80rem); border: 1px solid #dde1e7; border-radius: 1.4rem; box-shadow: 0 12px 36px #24345c0b; }
+.auth-spread > :last-child { padding: clamp(1rem, 2vw, 2rem) clamp(1rem, 4vw, 4rem); }
+.auth-screen h1 { margin-bottom: .8rem; letter-spacing: -.035em; }
+.auth-screen .role-switch { margin-bottom: .7rem; }
+.auth-screen form > :not(:last-child) { margin-bottom: .65rem; }
+.auth-screen input:focus-visible,.auth-screen select:focus-visible { outline: 2px solid #849bc6; outline-offset: 1px; }
+.auth-switch.nav-switch a { font-size: .875rem; font-weight: 600; }
+.auth-switch[data-side="left"] > :first-child,.auth-switch[data-side="right"] > :last-child { color: white; }
+.auth-switch::before { border-radius: 999px; }
+.role-switch { border-radius: 999px; }
+.role-switch button { padding: .5rem 1rem; }
+@media (max-width: 799px) {
+  .auth-spread .auth-panel { display: none; }
+  .auth-spread { max-width: 39rem; }
+  .auth-screen form .grid-cols-1 { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .6rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-switch::before { transition: left .52s cubic-bezier(.35,0,.15,1) .06s, right .52s cubic-bezier(.35,0,.15,1), border-radius .3s; width: auto; left: 4px; right: 50%; transform: none; }
+  .auth-switch[data-side="right"]::before { left: 50%; right: 4px; transform: none; transition-delay: .06s, 0s, 0s; }
+  .auth-switch[data-side="left"]::before { transition-delay: 0s, .06s, 0s; }
+}
+
+.agenda-ticket {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(.75rem, 2vw, 1.25rem);
+  padding: 1.5rem 1rem 1.5rem 1.25rem;
+  color: white;
+  background: #233969;
+  border-radius: 1.25rem;
+  box-shadow: 0 .6rem 1.5rem #1c2e6b12;
+}
+.ticket-dial {
+  position: relative;
+  width: clamp(2.6rem, 5vw, 3.6rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffbd9e 0deg 2deg, transparent 2deg 30deg);
+}
+.ticket-dial::before { content: ""; position: absolute; inset: 9%; border-radius: 50%; background: #233969; }
+.ticket-dial i { position: absolute; left: 49%; bottom: 50%; width: 2px; height: 34%; background: #ffbd9e; transform: rotate(40deg); transform-origin: bottom; }
+.ticket-end { display: grid; align-items: center; align-self: stretch; padding-left: .8rem; border-left: 1px dashed #ffffff60; color: #ffbd9e; }
+@media (prefers-reduced-motion: no-preference) {
+  .agenda-ticket, .ticket-end svg, .ticket-dial i { transition: transform .55s cubic-bezier(.2,.8,.25,1); }
+  .agenda-ticket:is(:hover,:focus-visible) { transform: translateY(-3px); }
+  .agenda-ticket:is(:hover,:focus-visible) .ticket-dial i { transform: rotate(195deg); }
+  .agenda-ticket:is(:hover,:focus-visible) .ticket-end svg { transform: translateX(4px); }
+  [data-entry="intro"][data-visible="true"] .ticket-dial i { animation: ticket-sweep .9s ease-out; }
+  @keyframes ticket-sweep { from { transform: rotate(-100deg); } }
 }

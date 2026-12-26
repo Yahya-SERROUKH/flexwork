@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, AnimatePresence, MotionConfig, useInView } from "framer-motion";
 import { Link } from "react-router-dom";
-import { Clock, ShieldCheck, Zap, ArrowRight, User, Building, ChevronDown } from "lucide-react";
+import { Clock, ShieldCheck, Zap, ArrowRight, User, Building } from "lucide-react";
 
 import { MissionTimeline } from "./MissionTimeline";
 import { SiteFooter } from "./SiteFooter";
-import { BRAND_NAME } from "./constants";
+
 
 import { request } from "./api";
 import { DAYS as DAYS_OF_WEEK, type Slot } from "./WorkPanel";
@@ -52,12 +52,7 @@ function ScrollSection({ children, className, id, effect }: {
   effect?: "intro" | "agenda" | "roles";
 }) {
   const anchor = useRef<HTMLDivElement>(null);
-  // Agenda: trigger only when half the card is on screen, so the bounce
-  // plays while scrolling to it instead of finishing unseen at page load.
-  const visible = useInView(anchor, {
-    margin: "-90px 0px -120px 0px",
-    amount: effect === "agenda" ? 0.5 : "some",
-  });
+  const visible = useInView(anchor, { amount: "some", once: effect === "agenda" });
 
   return (
     <div ref={anchor} id={id} className={id ? "scroll-mt-24" : undefined}>
@@ -67,7 +62,7 @@ function ScrollSection({ children, className, id, effect }: {
 }
 
 export function LandingPage() {
-  const [missionHours, setMissionHours] = useState(3);
+
   const [selectedDay, setSelectedDay] = useState("Jeudi");
   const [selectedCategory, setSelectedCategory] = useState("Tous");
   const [timeWindow, setTimeWindow] = useState(TIME_WINDOWS[0]);
@@ -77,7 +72,6 @@ export function LandingPage() {
   const start = custom ? minutesSinceMidnight(startTime) : timeWindow.start * 60;
   const end = custom ? minutesSinceMidnight(endTime) : timeWindow.end * 60;
   const validWindow = !custom || start < end;
-  const [activeStory, setActiveStory] = useState(0);
   const [activeRoleTab, setActiveRoleTab] = useState<"talent" | "client">("talent");
 
   const [availability, setAvailability] = useState<Slot[]>([]);
@@ -101,65 +95,18 @@ export function LandingPage() {
   return (
     <MotionConfig reducedMotion="user">
     <div className="min-h-screen bg-[#faf7f1] text-[#1C2E6B] overflow-x-hidden font-sans">
-      {/* Header */}
-      <motion.header
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        className="sticky top-0 z-50 border-b border-[#1C2E6B]/10 bg-white/90 backdrop-blur-md"
-      >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 py-4">
-          <Link to="/" className="flex items-center gap-2.5 text-xl font-bold tracking-tight">
-            <span aria-hidden="true" className="brand-mark">w</span>
-            {BRAND_NAME}
-          </Link>
-          <div className="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm font-medium">
-            <Link to="/auth/connexion" className="hover:text-[#E85B3C] transition">
-              Se connecter
-            </Link>
-            <Link
-              to="/auth/inscription"
-              className="rounded-full bg-[#1C2E6B] px-5 py-2.5 text-white shadow-lg shadow-[#1C2E6B]/20 transition hover:bg-[#14224F]"
-            >
-              Créer un compte
-            </Link>
-          </div>
-        </div>
-      </motion.header>
-
       {/* Hero Section */}
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
         <ScrollSection effect="intro" className="hero-grid">
-          <div>
-            <h1 className="hero-title">Trouvez un talent<br /><em>vraiment libre.</em></h1>
-            <p className="mt-5 max-w-md leading-relaxed text-slate-600">Besoin de renfort pour quelques heures ? Retrouvez les talents disponibles dans votre quartier, au jour qui vous convient.</p>
-            <a href="#agenda" className="mt-6 inline-flex items-center gap-3 rounded-full bg-[#1C2E6B] px-6 py-3 font-semibold text-white">
-              Explorer les disponibilités <ArrowRight size={17} />
-            </a>
-          </div>
-          <div className="mission-estimate">
-            <h2 className="text-2xl font-bold">Combien prévoir pour un renfort ?</h2>
-            <p className="mt-2 text-sm text-blue-100">Exemple pour l’accueil et la vente à 45 DH par heure.</p>
-            <div className="my-6 flex items-baseline justify-between border-b border-dashed border-white/30 pb-5">
-              <span className="text-sm">Budget estimé</span>
-              <output htmlFor="mission-hours" className="text-4xl font-bold tabular-nums text-orange-200">
-                {missionHours * 45} <small className="text-lg">DH</small>
-              </output>
-            </div>
-            <label htmlFor="mission-hours" className="flex justify-between text-sm font-semibold">
-              Durée de la mission <span>{missionHours} h</span>
-            </label>
-            <input id="mission-hours" type="range" min={1} max={8} value={missionHours}
-              aria-valuetext={missionHours + " heures"} onChange={event => setMissionHours(Number(event.target.value))}
-              className="my-2 block h-7 w-full cursor-pointer accent-orange-300" />
-            <a href="#agenda" onClick={() => {
-              setSelectedCategory("Tous");
-              setTimeWindow(CUSTOM_WINDOW);
-              setStartTime("09:00");
-              setEndTime(String(9 + missionHours).padStart(2, "0") + ":00");
-            }} className="inline-flex items-center gap-2 py-2 text-sm font-bold text-orange-200 hover:underline">
-              Explorer le créneau de 9 h à {9 + missionHours} h <ArrowRight size={16} />
-            </a>
-          </div>
+          <h1 className="hero-title">Trouvez un talent<br /><em>vraiment libre.</em></h1>
+          <a href="#agenda" className="agenda-ticket" aria-label="Explorer les disponibilités">
+            <span className="ticket-dial" aria-hidden="true"><i /></span>
+            <span>
+              <strong className="block text-xl font-semibold tracking-tight">Explorer les disponibilités</strong>
+              <span className="mt-1 block text-sm text-blue-100">Tracez votre créneau dans l’agenda.</span>
+            </span>
+            <span className="ticket-end" aria-hidden="true"><ArrowRight size={20} /></span>
+          </a>
         </ScrollSection>
 
         {/* BOUNCING & FLOATING INTERACTIVE MATCHER */}
@@ -312,7 +259,6 @@ export function LandingPage() {
           >
             <span className="text-xs font-bold uppercase tracking-widest text-[#E85B3C]">Expérience Immersive</span>
             <h2 className="text-3xl font-extrabold tracking-tight mt-1">Comment fonctionne Waggle ?</h2>
-            <p className="mt-2 text-sm text-gray-500">Cliquez sur chaque étape pour révéler les secrets de l'architecture.</p>
           </motion.div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -325,32 +271,27 @@ export function LandingPage() {
                 className="story-step flex"
               >
                 <div
-                  onClick={() => setActiveStory(idx)}
                   style={{ animationDelay: idx * 140 + "ms" }}
-                  className={`w-full cursor-pointer rounded-3xl border p-8 transition-colors relative overflow-hidden shadow-lg ${
-                    activeStory === idx
+                  className={`w-full rounded-3xl border p-8 transition-colors relative overflow-hidden shadow-lg ${
+                    idx === 0
                       ? "bg-[#1C2E6B] text-white border-[#1C2E6B] shadow-2xl ring-4 ring-[#1C2E6B]/20"
-                      : "bg-[#FBF6EE] text-[#1C2E6B] border-[#1C2E6B]/15 hover:border-[#1C2E6B]/40"
+                      : "bg-[#FBF6EE] text-[#1C2E6B] border-[#1C2E6B]/15"
                   }`}
                 >
                   <div className="flex items-center justify-between mb-6">
                     <span className={`text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full ${
-                      activeStory === idx ? "bg-[#E85B3C] text-white shadow-md" : "bg-[#1C2E6B]/10 text-[#1C2E6B]"
+                      idx === 0 ? "bg-[#E85B3C] text-white shadow-md" : "bg-[#1C2E6B]/10 text-[#1C2E6B]"
                     }`}>
                       {s.tag}
                     </span>
-                    <span className={`text-4xl font-black ${activeStory === idx ? "text-white/20" : "text-[#1C2E6B]/10"}`}>
+                    <span className={`text-4xl font-black ${idx === 0 ? "text-white/20" : "text-[#1C2E6B]/10"}`}>
                       {s.num}
                     </span>
                   </div>
                   <h3 className="text-xl font-bold">{s.title}</h3>
-                  <p className={`mt-3 text-sm leading-relaxed ${activeStory === idx ? "text-white/85" : "text-gray-600"}`}>
+                  <p className={`mt-3 text-sm leading-relaxed ${idx === 0 ? "text-white/85" : "text-gray-600"}`}>
                     {s.desc}
                   </p>
-                  <div className="mt-6 pt-4 border-t border-current/10 flex items-center justify-between text-xs font-bold">
-                    <span>Explorer les détails</span>
-                    <ChevronDown className={`h-4 w-4 transition-transform ${activeStory === idx ? "rotate-180 text-[#E85B3C]" : ""}`} />
-                  </div>
                 </div>
               </motion.div>
             ))}

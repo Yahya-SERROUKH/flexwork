@@ -1,3 +1,4 @@
+import { PublicHeader } from "./features/auth/PublicHeader";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
@@ -14,6 +15,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <PublicHeader />
         <Routes>
           {routes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
