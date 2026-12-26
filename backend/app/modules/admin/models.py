@@ -1,3 +1,4 @@
+import enum
 import uuid
 from datetime import UTC, datetime
 
@@ -6,6 +7,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 from app.shared.mixins import TimestampMixin, uuid_pk
+
+
+class ReportStatus(str, enum.Enum):
+    PENDING = "en_attente"
+    RESOLVED = "traite"
+    REJECTED = "rejete"
 
 
 class Report(Base, TimestampMixin):

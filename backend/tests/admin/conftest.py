@@ -1,4 +1,5 @@
 import importlib
+import uuid
 from collections.abc import Callable, Generator
 from datetime import UTC, datetime, timedelta
 
@@ -56,15 +57,14 @@ def client(db: Session) -> TestClient:
 
 @pytest.fixture
 def make_user(db: Session) -> Callable[..., User]:
-    def _make_user(role: UserRole, is_active: bool = True) -> User:
-        user = User(
-            first_name="Test",
-            last_name=role.value,
-            email=f"{role.value}@example.com",
-            password_hash="not-a-real-hash",
-            role=role,
-            is_active=is_active,
-        )
+    def _make_user(role: UserRole, **fields: object) -> User:
+        defaults = {
+            "first_name": "Test",
+            "last_name": role.value,
+            "email": f"{uuid.uuid4()}@example.com",
+            "password_hash": "not-a-real-hash",
+        }
+        user = User(role=role, **(defaults | fields))
         db.add(user)
         db.commit()
         return user

@@ -1,7 +1,12 @@
+import enum
 import uuid
-from typing import Annotated, Self
+from datetime import datetime
+from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from app.modules.admin.models import ReportStatus
+from app.shared.enums import UserRole
 
 # Les caractères de contrôle sont refusés : PostgreSQL rejette notamment \x00.
 SINGLE_LINE = r"^[^\x00-\x1f\x7f]*$"
@@ -21,6 +26,10 @@ Description = Annotated[
 Search = Annotated[
     str, StringConstraints(strip_whitespace=True, max_length=150, pattern=SINGLE_LINE)
 ]
+AdminNote = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=1000, pattern=MULTI_LINE),
+]
 
 
 class InputModel(BaseModel):
@@ -38,6 +47,13 @@ class UpdateModel(InputModel):
 class PageParams(BaseModel):
     page: int = Field(default=1, ge=1, le=10_000)
     page_size: int = Field(default=20, ge=1, le=100)
+
+    @property
+    def offset(self) -> int:
+        return (self.page - 1) * self.page_size
+
+
+class SearchParams(PageParams):
     search: Search = ""
 
 
@@ -85,3 +101,55 @@ class ZoneOut(BaseModel):
     id: uuid.UUID
     name: str
     is_active: bool
+
+
+class AccountStatus(str, enum.Enum):
+    """Statut affiché, calculé à partir de is_active et des signalements en attente."""
+
+    ACTIVE = "actif"
+    REPORTED = "signale"
+    SUSPENDED = "suspendu"
+
+
+class AccountParams(SearchParams):
+    role: UserRole | None = None
+    status: AccountStatus | None = None
+
+
+class AccountUpdate(InputModel):
+    is_active: bool
+
+
+class AccountOut(BaseModel):
+    # Données volontairement limitées : ni e-mail, ni téléphone, ni password_hash.
+    id: uuid.UUID
+    name: str
+    role: UserRole
+    created_at: datetime
+    status: AccountStatus
+
+
+class ReportParams(PageParams):
+    status: ReportStatus | None = None
+
+
+class ReportClose(InputModel):
+    status: Literal[ReportStatus.RESOLVED, ReportStatus.REJECTED]
+    admin_note: AdminNote
+
+
+class PersonOut(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
+class ReportOut(BaseModel):
+    id: uuid.UUID
+    reporter: PersonOut
+    reported_user: PersonOut
+    reason: str
+    status: str
+    admin_note: str | None
+    handled_by: PersonOut | None
+    created_at: datetime
+    resolved_at: datetime | None

@@ -1,14 +1,23 @@
 import uuid
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modules.admin import repository
-from app.modules.admin.models import Zone
+from app.modules.admin.models import Report, ReportStatus, Zone
 from app.modules.admin.schemas import (
+    AccountOut,
+    AccountParams,
+    AccountStatus,
+    AccountUpdate,
     Page,
-    PageParams,
+    PersonOut,
+    ReportClose,
+    ReportOut,
+    ReportParams,
+    SearchParams,
     SkillCreate,
     SkillOut,
     SkillUpdate,
@@ -18,6 +27,7 @@ from app.modules.admin.schemas import (
 )
 from app.modules.talents.models import Skill
 from app.modules.users.models import User
+from app.shared.enums import UserRole
 
 SKILL_EXISTS = "Cette compétence existe déjà."
 ZONE_EXISTS = "Cette zone existe déjà."
@@ -43,9 +53,10 @@ def _apply_changes(item: Skill | Zone, values: dict[str, object]) -> set[str]:
     return changed
 
 
-def list_skills(db: Session, params: PageParams) -> Page[SkillOut]:
-    offset = (params.page - 1) * params.page_size
-    items, total = repository.list_by_name(db, Skill, params.search, params.page_size, offset)
+def list_skills(db: Session, params: SearchParams) -> Page[SkillOut]:
+    items, total = repository.list_by_name(
+        db, Skill, params.search, params.page_size, params.offset
+    )
     return Page(
         items=[SkillOut.model_validate(item) for item in items],
         total=total,
@@ -96,9 +107,8 @@ def delete_skill(db: Session, admin: User, skill_id: uuid.UUID) -> None:
     db.commit()
 
 
-def list_zones(db: Session, params: PageParams) -> Page[ZoneOut]:
-    offset = (params.page - 1) * params.page_size
-    items, total = repository.list_by_name(db, Zone, params.search, params.page_size, offset)
+def list_zones(db: Session, params: SearchParams) -> Page[ZoneOut]:
+    items, total = repository.list_by_name(db, Zone, params.search, params.page_size, params.offset)
     return Page(
         items=[ZoneOut.model_validate(item) for item in items],
         total=total,
@@ -142,3 +152,94 @@ def update_zone(db: Session, admin: User, zone_id: uuid.UUID, data: ZoneUpdate) 
             repository.add_action_log(db, admin.id, action, "zone", zone.id)
         db.commit()
     return zone
+
+
+def _display_name(user: User) -> str:
+    company = user.client_profile.company_name if user.client_profile else None
+    return company or f"{user.first_name} {user.last_name}"
+
+
+def _account_out(user: User, is_reported: bool) -> AccountOut:
+    if not user.is_active:
+        account_status = AccountStatus.SUSPENDED
+    else:
+        account_status = AccountStatus.REPORTED if is_reported else AccountStatus.ACTIVE
+    return AccountOut(
+        id=user.id,
+        name=_display_name(user),
+        role=user.role,
+        created_at=user.created_at,
+        status=account_status,
+    )
+
+
+def list_accounts(db: Session, params: AccountParams) -> Page[AccountOut]:
+    rows, total = repository.list_accounts(db, params)
+    return Page(
+        items=[_account_out(user, is_reported) for user, is_reported in rows],
+        total=total,
+        page=params.page,
+        page_size=params.page_size,
+    )
+
+
+def update_account(db: Session, admin: User, user_id: uuid.UUID, data: AccountUpdate) -> AccountOut:
+    user = repository.get_for_update(db, User, user_id)
+    if user is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Compte introuvable.")
+    if user.id == admin.id:
+        raise _conflict("Vous ne pouvez pas modifier le statut de votre propre compte.")
+    if user.role == UserRole.ADMIN:
+        raise _conflict("Le statut d'un autre administrateur ne peut pas être modifié.")
+    if _apply_changes(user, data.model_dump()):
+        action = "user.reactivate" if user.is_active else "user.suspend"
+        repository.add_action_log(db, admin.id, action, "user", user.id)
+        db.commit()
+    return _account_out(user, repository.has_pending_report(db, user.id))
+
+
+def _person_out(user: User) -> PersonOut:
+    return PersonOut(id=user.id, name=_display_name(user))
+
+
+def _report_out(report: Report) -> ReportOut:
+    return ReportOut(
+        id=report.id,
+        reporter=_person_out(report.reporter),
+        reported_user=_person_out(report.reported_user),
+        reason=report.reason,
+        status=report.status,
+        admin_note=report.admin_note,
+        handled_by=_person_out(report.handler) if report.handler else None,
+        created_at=report.created_at,
+        resolved_at=report.resolved_at,
+    )
+
+
+def list_reports(db: Session, params: ReportParams) -> Page[ReportOut]:
+    reports, total = repository.list_reports(db, params)
+    return Page(
+        items=[_report_out(report) for report in reports],
+        total=total,
+        page=params.page,
+        page_size=params.page_size,
+    )
+
+
+def close_report(db: Session, admin: User, report_id: uuid.UUID, data: ReportClose) -> ReportOut:
+    # Le verrou empêche deux admins de clore le même signalement en même temps.
+    report = repository.get_for_update(db, Report, report_id)
+    if report is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Signalement introuvable.")
+    if report.reported_user_id == admin.id:
+        raise _conflict("Vous ne pouvez pas traiter un signalement qui vous vise.")
+    if report.status != ReportStatus.PENDING.value:
+        raise _conflict("Ce signalement est déjà clos.")
+    report.status = data.status.value
+    report.admin_note = data.admin_note
+    report.handler = admin
+    report.resolved_at = datetime.now(UTC)
+    action = "report.resolve" if data.status == ReportStatus.RESOLVED else "report.reject"
+    repository.add_action_log(db, admin.id, action, "report", report.id)
+    db.commit()
+    return _report_out(report)

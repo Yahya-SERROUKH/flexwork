@@ -9,8 +9,14 @@ from app.modules.admin import service
 from app.modules.admin.dependencies import require_admin
 from app.modules.admin.models import Zone
 from app.modules.admin.schemas import (
+    AccountOut,
+    AccountParams,
+    AccountUpdate,
     Page,
-    PageParams,
+    ReportClose,
+    ReportOut,
+    ReportParams,
+    SearchParams,
     SkillCreate,
     SkillOut,
     SkillUpdate,
@@ -26,7 +32,7 @@ router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(requir
 
 Db = Annotated[Session, Depends(get_db)]
 CurrentAdmin = Annotated[User, Depends(require_admin)]
-Params = Annotated[PageParams, Query()]
+Params = Annotated[SearchParams, Query()]
 
 
 @router.get("/skills")
@@ -62,3 +68,25 @@ def create_zone(db: Db, admin: CurrentAdmin, data: ZoneCreate) -> Zone:
 @router.patch("/zones/{zone_id}", response_model=ZoneOut)
 def update_zone(db: Db, admin: CurrentAdmin, zone_id: uuid.UUID, data: ZoneUpdate) -> Zone:
     return service.update_zone(db, admin, zone_id, data)
+
+
+@router.get("/users")
+def list_accounts(db: Db, params: Annotated[AccountParams, Query()]) -> Page[AccountOut]:
+    return service.list_accounts(db, params)
+
+
+@router.patch("/users/{user_id}")
+def update_account(
+    db: Db, admin: CurrentAdmin, user_id: uuid.UUID, data: AccountUpdate
+) -> AccountOut:
+    return service.update_account(db, admin, user_id, data)
+
+
+@router.get("/reports")
+def list_reports(db: Db, params: Annotated[ReportParams, Query()]) -> Page[ReportOut]:
+    return service.list_reports(db, params)
+
+
+@router.patch("/reports/{report_id}")
+def close_report(db: Db, admin: CurrentAdmin, report_id: uuid.UUID, data: ReportClose) -> ReportOut:
+    return service.close_report(db, admin, report_id, data)

@@ -1,3 +1,4 @@
+import re
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -14,21 +15,19 @@ from app.shared.enums import UserRole
 
 # Toutes les routes du router : une nouvelle route est testée automatiquement.
 ROUTES = [
-    (method, route.path.replace("{", "").replace("}", ""))
+    (method, re.sub(r"{\w+}", str(uuid.uuid4()), route.path))
     for route in router.routes
     for method in sorted(route.methods)
 ]
-ROUTES = [
-    (method, path.replace("skill_id", str(uuid.uuid4())).replace("zone_id", str(uuid.uuid4())))
-    for method, path in ROUTES
+ROUTE_IDS = [
+    f"{method} {route.path}" for route in router.routes for method in sorted(route.methods)
 ]
-ROUTE_IDS = [f"{method} {route.path}" for route in router.routes for method in route.methods]
 
 Headers = Callable[..., dict[str, str]]
 
 
 def test_all_expected_routes_are_checked() -> None:
-    assert len(ROUTES) == 7
+    assert len(ROUTES) == 11
 
 
 @pytest.mark.parametrize(("method", "path"), ROUTES, ids=ROUTE_IDS)

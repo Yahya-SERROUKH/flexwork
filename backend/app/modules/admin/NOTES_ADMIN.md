@@ -87,12 +87,32 @@ Ajouter `jsdom`, `@testing-library/react` et `@testing-library/user-event` dans
 `devDependencies`. Sans eux, les tests Vitest couvrent les appels API et l'affichage, pas les
 clics.
 
+### 8. Tous les modules : respecter la suspension d'un compte
+
+Suspendre un compte met `users.is_active` à `false`. Seules les routes admin le vérifient
+aujourd'hui. La connexion et la future dépendance commune `get_current_user` doivent refuser un
+compte inactif à chaque requête, sinon un compte suspendu garde l'accès avec son token.
+
+### 9. Création des signalements : à attribuer
+
+Aucune route ne permet à un talent ou à un client de signaler un compte. Le module admin sait
+seulement lister et clore. Le module qui créera un `Report` doit laisser le statut par défaut,
+`en_attente`.
+
 ## Décisions
 
 - **Zones** : une zone est désactivée (`is_active = false`), jamais supprimée. Son nom est
   unique sans tenir compte des majuscules.
 - **Compétences** : la suppression est refusée (409) si un talent ou une mission utilise la
   compétence. Sinon, `ON DELETE CASCADE` la retirerait partout sans prévenir.
+- **Statut d'un compte** : calculé, pas stocké. `suspendu` si `is_active` est faux, sinon
+  `signale` s'il a un signalement `en_attente`, sinon `actif`.
+- **Suspension** : un admin ne peut changer ni son propre statut, ni celui d'un autre admin (409).
+- **Signalements** : `en_attente`, puis `traite` ou `rejete`, avec une note obligatoire. Un
+  signalement clos n'est plus modifiable, et un admin ne traite pas un signalement qui le vise.
+  Clore un signalement ne suspend jamais le compte automatiquement.
+- **Données des comptes** : l'API ne renvoie ni e-mail, ni téléphone, ni `password_hash`. La
+  recherche accepte quand même l'e-mail.
 - **Journal** : `admin_action_logs` enregistre qui, quoi, quand et sur quelle cible. Il n'a
   aucune colonne de texte libre, pour ne pas y écrire de donnée personnelle (loi 09-08).
 - **Migration `20261226_0003`** : elle vérifie si les tables existent, car `0001_initial` crée
