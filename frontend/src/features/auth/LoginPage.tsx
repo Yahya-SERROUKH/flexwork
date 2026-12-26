@@ -16,6 +16,7 @@ export function LoginPage() {
   const [email, setEmail] = useState<string>(location.state?.email ?? "");
   const [challenge, setChallenge] = useState<string>(location.state?.challenge_id ?? "");
   const [mfaToken, setMfaToken] = useState("");
+  const [adminMode, setAdminMode] = useState(false);
   const [totpSetup, setTotpSetup] = useState<TotpSetup | null>(null);
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
   const [code, setCode] = useState("");
@@ -83,7 +84,9 @@ export function LoginPage() {
         ? "Google Authenticator"
         : challenge
           ? "Vérifiez votre e-mail"
-          : "Se connecter";
+          : adminMode
+            ? "Connexion administrateur"
+            : "Se connecter";
 
   const submitLabel = submitting
     ? "Veuillez patienter…"
@@ -93,7 +96,9 @@ export function LoginPage() {
         ? "Vérifier et se connecter"
         : challenge
           ? "Confirmer la connexion"
-          : "Se connecter";
+          : adminMode
+            ? "Continuer (2FA admin)"
+            : "Se connecter";
 
   return (
     <AuthLayout view="login">
@@ -222,12 +227,33 @@ export function LoginPage() {
       )}
 
       {!challenge && !mfaToken && !backupCodes ? (
-        <p className="mt-5 text-center text-sm text-[#6B7280]">
-          Pas encore de compte ?{" "}
-          <Link to="/auth/inscription" className="font-semibold text-[#1C2E6B] hover:underline">
-            Créer un compte
-          </Link>
-        </p>
+        <>
+          <p className="mt-5 text-center text-sm text-[#6B7280]">
+            Pas encore de compte ?{" "}
+            <Link to="/auth/inscription" className="font-semibold text-[#1C2E6B] hover:underline">
+              Créer un compte
+            </Link>
+          </p>
+          {adminMode ? (
+            <>
+              <p className="mt-4 rounded-lg bg-[#E8EEF8] px-3 py-2 text-center text-xs text-[#1C2E6B]">
+                Mode administrateur : après votre mot de passe, la confirmation se fera par
+                Google Authenticator.
+              </p>
+              <p className="mt-2 text-center text-xs text-[#9CA3AF]">
+                <button type="button" onClick={() => setAdminMode(false)} className="hover:underline">
+                  ← Retour à la connexion classique
+                </button>
+              </p>
+            </>
+          ) : (
+            <p className="mt-4 text-center text-xs text-[#9CA3AF]">
+              <button type="button" onClick={() => setAdminMode(true)} className="hover:underline">
+                Se connecter en tant qu’administrateur
+              </button>
+            </p>
+          )}
+        </>
       ) : null}
     </AuthLayout>
   );
