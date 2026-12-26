@@ -70,6 +70,23 @@ La contrainte actuelle distingue les majuscules (« Caisse » et « caisse » so
 service admin refuse ces doublons, mais pas si deux ajouts arrivent exactement en même temps.
 Proposition : un index unique sur `lower(name)`, comme pour `zones`.
 
+### 6. Frontend : token, accès et mise en page
+
+- `features/admin/api.ts` lit le token dans `localStorage`, clé `access_token`. C'est une
+  hypothèse à valider avec le collègue de l'authentification. À terme, utiliser le client commun
+  `src/api/client.ts` (vide aujourd'hui).
+- `src/routes/ProtectedRoute.tsx` est vide : `/admin/catalogue` s'ouvre sans connexion, mais
+  n'affiche aucune donnée, car l'API répond 401.
+- `src/layouts/AdminLayout.tsx` est vide : le menu latéral et la barre du haut de la maquette
+  restent à faire, avec les composants communs `Button`, `Input`, etc.
+- `frontend/index.html` : remplacer `lang="en"` par `lang="fr"` et le titre `frontend-tmp`.
+
+### 7. `frontend/package.json` : tester les clics
+
+Ajouter `jsdom`, `@testing-library/react` et `@testing-library/user-event` dans
+`devDependencies`. Sans eux, les tests Vitest couvrent les appels API et l'affichage, pas les
+clics.
+
 ## Décisions
 
 - **Zones** : une zone est désactivée (`is_active = false`), jamais supprimée. Son nom est

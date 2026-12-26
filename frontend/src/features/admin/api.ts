@@ -1,0 +1,59 @@
+import type { Page, Skill, SkillInput, Zone } from "./types";
+
+const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+const PAGE_SIZE = 20;
+
+// TODO(auth) : à remplacer par le client API et le stockage du token du module auth.
+const getToken = () => localStorage.getItem("access_token");
+
+/** Erreur dont le message peut être affiché tel quel à l'utilisateur. */
+export class ApiError extends Error {}
+
+async function readError(response: Response): Promise<string> {
+  if (response.status === 401) return "Connectez-vous avec un compte administrateur.";
+  if (response.status === 422) return "Vérifiez les champs saisis.";
+  const body = await response.json().catch(() => null);
+  return typeof body?.detail === "string" ? body.detail : "Une erreur est survenue. Réessayez.";
+}
+
+async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/admin${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError("Impossible de joindre le serveur.");
+  }
+  if (!response.ok) throw new ApiError(await readError(response));
+  return response.status === 204 ? (undefined as T) : response.json();
+}
+
+function listPath(resource: string, page: number, search: string): string {
+  const params = new URLSearchParams({ page: String(page), page_size: String(PAGE_SIZE) });
+  if (search) params.set("search", search);
+  return `/${resource}?${params}`;
+}
+
+export const listSkills = (page: number, search: string) =>
+  request<Page<Skill>>(listPath("skills", page, search));
+export const createSkill = (data: SkillInput) => request<Skill>("/skills", "POST", data);
+export const updateSkill = (id: string, data: SkillInput) =>
+  request<Skill>(`/skills/${id}`, "PATCH", data);
+export const deleteSkill = (id: string) => request<void>(`/skills/${id}`, "DELETE");
+
+export const listZones = (page: number, search: string) =>
+  request<Page<Zone>>(listPath("zones", page, search));
+export const createZone = (name: string) => request<Zone>("/zones", "POST", { name });
+export const updateZone = (id: string, data: Partial<Omit<Zone, "id">>) =>
+  request<Zone>(`/zones/${id}`, "PATCH", data);
+
+export const errorMessage = (error: unknown) =>
+  error instanceof ApiError ? error.message : "Une erreur est survenue. Réessayez.";
