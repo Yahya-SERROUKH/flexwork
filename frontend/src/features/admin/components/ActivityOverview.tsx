@@ -54,7 +54,7 @@ export function ActivityOverview({ activity }: Props) {
         <Figure
           title="Taux d’acceptation"
           value={rate === null ? "—" : `${rate} %`}
-          detail={rate === null ? "aucune décision pour l’instant" : "des propositions"}
+          detail={rate === null ? "aucune décision pour l’instant" : "des candidatures"}
         />
         <Figure
           title="Utilisateurs actifs"

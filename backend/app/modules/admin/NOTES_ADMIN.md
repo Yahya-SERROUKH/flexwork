@@ -142,8 +142,8 @@ un lien qui expire, et une durée de conservation.
 
 Le module admin suit le cahier des charges, comme les tables `missions` et `applications`. Les
 écrans talent et client de la maquette sont à revoir si l'équipe confirme ce choix. Sur le tableau
-de bord, « Taux d'acceptation des propositions » vient de la maquette : il mesure la part de
-candidatures retenues, son nom est donc à revoir aussi.
+de bord, « Taux d'acceptation des propositions » (maquette) est devenu « des candidatures » : il
+mesure la part de candidatures retenues.
 
 ### 14. E-mails : module notifications et `backend/app/core/email.py`
 

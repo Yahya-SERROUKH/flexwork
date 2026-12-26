@@ -43,6 +43,7 @@ describe("les trois cartes", () => {
 
     expect(output).toMatch(/>1\s280</);
     expect(output).toContain(">82 %<");
+    expect(output).toContain("des candidatures");
     expect(output).toContain(">214<");
   });
 
