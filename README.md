@@ -1,5 +1,7 @@
 # FlexWork
 
+> 📘 **Équipe** : démarrage, routes API, commandes et dépannage sont dans **[DEVELOPERS.md](DEVELOPERS.md)**.
+
 ## Lancer l'environnement local
 1. Copier `.env.example` vers `.env`
 2. Lancer : `docker compose up --build`
