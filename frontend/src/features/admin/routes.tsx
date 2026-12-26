@@ -3,6 +3,7 @@ import { AdminActivityPage } from "./pages/AdminActivityPage";
 import { AdminBadgesPage } from "./pages/AdminBadgesPage";
 import { AdminCatalogPage } from "./pages/AdminCatalogPage";
 import { AdminEmailsPage } from "./pages/AdminEmailsPage";
+import { AdminSettingsPage } from "./pages/AdminSettingsPage";
 
 export default [
   { path: "/admin", element: <AdminActivityPage /> },
@@ -10,4 +11,5 @@ export default [
   { path: "/admin/comptes", element: <AdminAccountsPage /> },
   { path: "/admin/catalogue", element: <AdminCatalogPage /> },
   { path: "/admin/emails", element: <AdminEmailsPage /> },
+  { path: "/admin/parametres", element: <AdminSettingsPage /> },
 ];

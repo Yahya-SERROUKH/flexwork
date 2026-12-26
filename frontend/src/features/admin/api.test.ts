@@ -8,6 +8,8 @@ import {
   listSkills,
   reviewBadge,
   updateAccount,
+  updatePreferences,
+  updateProfile,
   updateZone,
 } from "./api";
 
@@ -90,6 +92,23 @@ describe("requêtes", () => {
       ["/admin/users/1", "PATCH", '{"is_active":false}'],
       ["/admin/reports/2", "PATCH", '{"status":"rejete","admin_note":"Sans preuve"}'],
       ["/admin/badges/3", "PATCH", '{"status":"valide"}'],
+    ]);
+  });
+
+  it("enregistre le nom, et une seule préférence à la fois", async () => {
+    fetchMock.mockImplementation(async () => json({}));
+
+    await updateProfile({ first_name: "Salma", last_name: "Alaoui" });
+    await updatePreferences({ notify_reports: false });
+
+    const calls = fetchMock.mock.calls.map(([url, init]) => [
+      new URL(String(url)).pathname,
+      init?.method,
+      init?.body,
+    ]);
+    expect(calls).toEqual([
+      ["/admin/me", "PATCH", '{"first_name":"Salma","last_name":"Alaoui"}'],
+      ["/admin/me/preferences", "PATCH", '{"notify_reports":false}'],
     ]);
   });
 

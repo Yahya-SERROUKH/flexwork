@@ -98,6 +98,21 @@ export type Activity = {
   reported_accounts: number;
 };
 
+export type Preferences = {
+  notify_badges: boolean;
+  notify_reports: boolean;
+};
+
+/** Compte de l'admin connecté. */
+export type Profile = {
+  first_name: string;
+  last_name: string;
+  email: string;
+  preferences: Preferences;
+};
+
+export type ProfileInput = Pick<Profile, "first_name" | "last_name">;
+
 /** Aperçu d'un e-mail, rempli par l'API avec des données fictives. */
 export type EmailTemplate = {
   key: string;

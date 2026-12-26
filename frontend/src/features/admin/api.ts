@@ -7,6 +7,9 @@ import type {
   BadgeFilters,
   EmailTemplate,
   Page,
+  Preferences,
+  Profile,
+  ProfileInput,
   Report,
   ReportDecision,
   ReportFilters,
@@ -99,6 +102,11 @@ export const reviewBadge = (id: string, status: BadgeDecision) =>
 export const getActivity = () => request<Activity>("/activity");
 
 export const listEmailTemplates = () => request<EmailTemplate[]>("/email-templates");
+
+export const getProfile = () => request<Profile>("/me");
+export const updateProfile = (data: ProfileInput) => request<Profile>("/me", "PATCH", data);
+export const updatePreferences = (data: Partial<Preferences>) =>
+  request<Profile>("/me/preferences", "PATCH", data);
 
 export const errorMessage = (error: unknown) =>
   error instanceof ApiError ? error.message : "Une erreur est survenue. Réessayez.";
