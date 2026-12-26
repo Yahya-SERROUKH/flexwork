@@ -5,6 +5,7 @@ import type {
   Badge,
   BadgeDecision,
   BadgeFilters,
+  EmailTemplate,
   Page,
   Report,
   ReportDecision,
@@ -96,6 +97,8 @@ export const reviewBadge = (id: string, status: BadgeDecision) =>
   request<Badge>(`/badges/${id}`, "PATCH", { status });
 
 export const getActivity = () => request<Activity>("/activity");
+
+export const listEmailTemplates = () => request<EmailTemplate[]>("/email-templates");
 
 export const errorMessage = (error: unknown) =>
   error instanceof ApiError ? error.message : "Une erreur est survenue. Réessayez.";

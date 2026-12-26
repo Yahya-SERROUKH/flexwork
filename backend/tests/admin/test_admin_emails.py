@@ -50,6 +50,28 @@ def test_preview_is_filled_with_examples(admin_client: TestClient) -> None:
     }
 
 
+def test_validated_messages(admin_client: TestClient) -> None:
+    bodies = {
+        item["key"]: item["body"] for item in admin_client.get("/admin/email-templates").json()
+    }
+
+    # Phrase neutre : « vous a choisi » supposerait que le talent est un homme.
+    assert bodies["candidature_retenue"] == (
+        "Café Tilila a retenu votre candidature pour « Service du brunch », "
+        "samedi 23 janvier de 10h à 14h, à Maârif. La mission est confirmée."
+    )
+    assert bodies["rappel_mission"] == (
+        "La mission « Service du brunch » a lieu samedi 23 janvier de 10h à 14h, à Maârif."
+    )
+    assert bodies["mission_annulee"] == (
+        "La mission prévue samedi 23 janvier de 10h à 14h est annulée."
+    )
+    assert bodies["invitation_avis"] == (
+        "La mission « Service du brunch » est terminée. "
+        "Votre avis aide toute la communauté FlexWork."
+    )
+
+
 def test_flash_preview_is_for_the_same_day() -> None:
     flash = next(item for item in EMAIL_TEMPLATES if item.key == "remplacement_flash")
 

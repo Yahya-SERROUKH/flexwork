@@ -97,3 +97,15 @@ export type Activity = {
   pending_badge_types: string[];
   reported_accounts: number;
 };
+
+/** Aperçu d'un e-mail, rempli par l'API avec des données fictives. */
+export type EmailTemplate = {
+  key: string;
+  name: string;
+  sender: string;
+  recipient: string;
+  subject: string;
+  body: string;
+  action: string;
+  footer: string;
+};

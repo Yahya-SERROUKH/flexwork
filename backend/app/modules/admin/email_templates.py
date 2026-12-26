@@ -78,7 +78,7 @@ EMAIL_TEMPLATES = (
         recipient=TALENT,
         subject="Votre candidature est retenue",
         body=(
-            "{client} vous a choisi pour « {mission} », {date} {heures}, à {zone}. "
+            "{client} a retenu votre candidature pour « {mission} », {date} {heures}, à {zone}. "
             "La mission est confirmée."
         ),
         action="Voir la mission",
@@ -110,7 +110,7 @@ EMAIL_TEMPLATES = (
         name="Rappel avant la mission",
         recipient=EVERYONE,
         subject="Rappel : votre mission approche",
-        body="« {mission} » a lieu {date} {heures}, à {zone}.",
+        body="La mission « {mission} » a lieu {date} {heures}, à {zone}.",
         action="Voir la mission",
     ),
     EmailTemplate(
@@ -118,7 +118,7 @@ EMAIL_TEMPLATES = (
         name="Annulation de la mission",
         recipient=EVERYONE,
         subject="Mission annulée : {mission}",
-        body="La mission prévue {date} {heures} est annulée. Vous n'avez rien à faire.",
+        body="La mission prévue {date} {heures} est annulée.",
         action="Voir mes missions",
     ),
     EmailTemplate(
@@ -126,7 +126,7 @@ EMAIL_TEMPLATES = (
         name="Invitation à laisser un avis",
         recipient=EVERYONE,
         subject="Comment s'est passée votre mission ?",
-        body="« {mission} » est terminée. Votre avis aide toute la communauté {app}.",
+        body="La mission « {mission} » est terminée. Votre avis aide toute la communauté {app}.",
         action="Laisser un avis",
     ),
 )

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { PagedListState } from "../hooks/usePagedList";
-import { errorBox, linkButton, muted, secondaryButton } from "./styles";
+import { LoadStatus } from "./LoadStatus";
+import { linkButton, muted } from "./styles";
 
 type Props<T> = {
   /** Nom au pluriel, par exemple « compétences ». */
@@ -17,17 +18,7 @@ export function PagedList<T>({ label, list, emptyText, children }: Props<T>) {
 
   return (
     <div className="grid grid-cols-1 gap-3">
-      {error && (
-        <div className="grid justify-items-start gap-2">
-          <p role="alert" className={errorBox}>
-            {error}
-          </p>
-          <button type="button" className={secondaryButton} onClick={reload}>
-            Réessayer
-          </button>
-        </div>
-      )}
-      {!data && !error && <p className={muted}>Chargement…</p>}
+      <LoadStatus isLoaded={data !== null} error={error} onRetry={reload} />
       {data?.total === 0 && <p className={muted}>{emptyText}</p>}
       {data && data.items.length > 0 && children(data.items)}
 
