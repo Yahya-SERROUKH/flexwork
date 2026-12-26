@@ -6,6 +6,7 @@ import {
   errorMessage,
   listAccounts,
   listSkills,
+  reviewBadge,
   updateAccount,
   updateZone,
 } from "./api";
@@ -73,11 +74,12 @@ describe("requêtes", () => {
     expect(Object.fromEntries(searchParams)).toEqual({ page: "1", page_size: "20", role: "talent" });
   });
 
-  it("suspend un compte et clôt un signalement avec PATCH", async () => {
+  it("suspend un compte, clôt un signalement et décide d'un badge avec PATCH", async () => {
     fetchMock.mockImplementation(async () => json({}));
 
     await updateAccount("1", false);
     await closeReport("2", { status: "rejete", admin_note: "Sans preuve" });
+    await reviewBadge("3", "valide");
 
     const calls = fetchMock.mock.calls.map(([url, init]) => [
       new URL(String(url)).pathname,
@@ -87,6 +89,7 @@ describe("requêtes", () => {
     expect(calls).toEqual([
       ["/admin/users/1", "PATCH", '{"is_active":false}'],
       ["/admin/reports/2", "PATCH", '{"status":"rejete","admin_note":"Sans preuve"}'],
+      ["/admin/badges/3", "PATCH", '{"status":"valide"}'],
     ]);
   });
 

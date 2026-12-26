@@ -62,3 +62,21 @@ export type ReportDecision = {
   status: Exclude<ReportStatus, "en_attente">;
   admin_note: string;
 };
+
+export type BadgeStatus = "en_attente" | "valide" | "refuse";
+export type BadgeDecision = Exclude<BadgeStatus, "en_attente">;
+
+export type Badge = {
+  id: string;
+  user: Person;
+  badge_type: string;
+  proof_url: string | null;
+  /** Vrai si un justificatif existe mais que l'API a bloqué son lien. */
+  proof_blocked: boolean;
+  status: BadgeStatus;
+  requested_at: string;
+  reviewed_by: Person | null;
+  reviewed_at: string | null;
+};
+
+export type BadgeFilters = { status: BadgeStatus | "" };

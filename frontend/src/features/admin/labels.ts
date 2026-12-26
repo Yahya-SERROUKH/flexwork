@@ -1,4 +1,4 @@
-import type { AccountStatus, ReportStatus, UserRole } from "./types";
+import type { AccountStatus, BadgeStatus, ReportStatus, UserRole } from "./types";
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   talent: "Talent",
@@ -16,6 +16,12 @@ export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
   en_attente: "En attente",
   traite: "Traité",
   rejete: "Rejeté",
+};
+
+export const BADGE_STATUS_LABELS: Record<BadgeStatus, string> = {
+  en_attente: "En attente",
+  valide: "Validé",
+  refuse: "Refusé",
 };
 
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" });

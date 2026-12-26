@@ -75,8 +75,8 @@ Proposition : un index unique sur `lower(name)`, comme pour `zones`.
 - `features/admin/api.ts` lit le token dans `localStorage`, clé `access_token`. C'est une
   hypothèse à valider avec le collègue de l'authentification. À terme, utiliser le client commun
   `src/api/client.ts` (vide aujourd'hui).
-- `src/routes/ProtectedRoute.tsx` est vide : `/admin/catalogue` et `/admin/comptes` s'ouvrent
-  sans connexion, mais n'affichent aucune donnée, car l'API répond 401.
+- `src/routes/ProtectedRoute.tsx` est vide : les écrans `/admin/...` s'ouvrent sans connexion, mais
+  n'affichent aucune donnée, car l'API répond 401.
 - `src/layouts/AdminLayout.tsx` est vide : le menu latéral et la barre du haut de la maquette
   restent à faire, avec les composants communs `Button`, `Input`, etc.
 - `frontend/index.html` : remplacer `lang="en"` par `lang="fr"` et le titre `frontend-tmp`.
