@@ -1,3 +1,64 @@
-from fastapi import APIRouter
+import uuid
+from typing import Annotated
 
-router = APIRouter(prefix="/admin", tags=["admin"])
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.modules.admin import service
+from app.modules.admin.dependencies import require_admin
+from app.modules.admin.models import Zone
+from app.modules.admin.schemas import (
+    Page,
+    PageParams,
+    SkillCreate,
+    SkillOut,
+    SkillUpdate,
+    ZoneCreate,
+    ZoneOut,
+    ZoneUpdate,
+)
+from app.modules.talents.models import Skill
+from app.modules.users.models import User
+
+# require_admin est posé sur tout le router : aucune route ne peut être oubliée.
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
+
+Db = Annotated[Session, Depends(get_db)]
+CurrentAdmin = Annotated[User, Depends(require_admin)]
+Params = Annotated[PageParams, Query()]
+
+
+@router.get("/skills")
+def list_skills(db: Db, params: Params) -> Page[SkillOut]:
+    return service.list_skills(db, params)
+
+
+@router.post("/skills", response_model=SkillOut, status_code=status.HTTP_201_CREATED)
+def create_skill(db: Db, admin: CurrentAdmin, data: SkillCreate) -> Skill:
+    return service.create_skill(db, admin, data)
+
+
+@router.patch("/skills/{skill_id}", response_model=SkillOut)
+def update_skill(db: Db, admin: CurrentAdmin, skill_id: uuid.UUID, data: SkillUpdate) -> Skill:
+    return service.update_skill(db, admin, skill_id, data)
+
+
+@router.delete("/skills/{skill_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_skill(db: Db, admin: CurrentAdmin, skill_id: uuid.UUID) -> None:
+    service.delete_skill(db, admin, skill_id)
+
+
+@router.get("/zones")
+def list_zones(db: Db, params: Params) -> Page[ZoneOut]:
+    return service.list_zones(db, params)
+
+
+@router.post("/zones", response_model=ZoneOut, status_code=status.HTTP_201_CREATED)
+def create_zone(db: Db, admin: CurrentAdmin, data: ZoneCreate) -> Zone:
+    return service.create_zone(db, admin, data)
+
+
+@router.patch("/zones/{zone_id}", response_model=ZoneOut)
+def update_zone(db: Db, admin: CurrentAdmin, zone_id: uuid.UUID, data: ZoneUpdate) -> Zone:
+    return service.update_zone(db, admin, zone_id, data)

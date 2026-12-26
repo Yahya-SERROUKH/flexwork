@@ -1,0 +1,87 @@
+import uuid
+from typing import Annotated, Self
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+# Les caractères de contrôle sont refusés : PostgreSQL rejette notamment \x00.
+SINGLE_LINE = r"^[^\x00-\x1f\x7f]*$"
+MULTI_LINE = r"^[^\x00]*$"
+
+Name = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=150, pattern=SINGLE_LINE),
+]
+Category = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=100, pattern=SINGLE_LINE),
+]
+Description = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=1000, pattern=MULTI_LINE)
+]
+Search = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=150, pattern=SINGLE_LINE)
+]
+
+
+class InputModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class UpdateModel(InputModel):
+    @model_validator(mode="after")
+    def require_one_field(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("Au moins un champ est obligatoire.")
+        return self
+
+
+class PageParams(BaseModel):
+    page: int = Field(default=1, ge=1, le=10_000)
+    page_size: int = Field(default=20, ge=1, le=100)
+    search: Search = ""
+
+
+class Page[T](BaseModel):
+    items: list[T]
+    total: int
+    page: int
+    page_size: int
+
+
+class SkillCreate(InputModel):
+    name: Name
+    category: Category
+    description: Description | None = None
+
+
+class SkillUpdate(UpdateModel):
+    # Un champ peut être absent, mais name et category ne peuvent pas valoir null.
+    name: Name = Field(default=None)
+    category: Category = Field(default=None)
+    description: Description | None = None
+
+
+class SkillOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    category: str
+    description: str | None
+
+
+class ZoneCreate(InputModel):
+    name: Name
+
+
+class ZoneUpdate(UpdateModel):
+    name: Name = Field(default=None)
+    is_active: bool = Field(default=None)
+
+
+class ZoneOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    is_active: bool

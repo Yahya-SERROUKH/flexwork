@@ -40,12 +40,45 @@ Plus tard, ces modules devront utiliser la table `zones` (par exemple avec une c
 sinon « Casablanca » et « casa » restent deux zones différentes pour le matching.
 À décider en équipe. Le module admin ne modifie pas ces colonnes.
 
+### 3. Module auth : format du token à valider avec le collègue
+
+`admin/dependencies.py` contient une version TEMPORAIRE de `get_current_user` et
+`require_admin`. Elle suppose un JWT envoyé dans `Authorization: Bearer <token>`, signé avec
+`JWT_SECRET_KEY` et `JWT_ALGORITHM` :
+
+```json
+{ "sub": "<id de l'utilisateur, UUID en texte>", "role": "admin", "exp": 1790000000 }
+```
+
+- `sub` et `exp` sont obligatoires.
+- `role` (`talent`, `client` ou `admin`) est prévu dans le token, mais le backend admin ne s'y
+  fie pas : il relit le rôle et `is_active` en base à chaque requête.
+- 401 : token absent, invalide ou expiré, utilisateur inconnu ou suspendu. 403 : pas admin.
+
+Quand le module auth sera prêt : supprimer ces deux fonctions et importer les siennes dans
+`admin/router.py`.
+
+### 4. `backend/app/core/config.py` : clé JWT par défaut
+
+`jwt_secret_key` vaut `change_me` si la variable `JWT_SECRET_KEY` manque. N'importe qui pourrait
+alors fabriquer un token admin. Proposition : retirer la valeur par défaut, pour que
+l'application refuse de démarrer sans clé.
+
+### 5. Table `skills` (module talents) : unicité du nom
+
+La contrainte actuelle distingue les majuscules (« Caisse » et « caisse » sont acceptés). Le
+service admin refuse ces doublons, mais pas si deux ajouts arrivent exactement en même temps.
+Proposition : un index unique sur `lower(name)`, comme pour `zones`.
+
 ## Décisions
 
 - **Zones** : une zone est désactivée (`is_active = false`), jamais supprimée. Son nom est
   unique sans tenir compte des majuscules.
+- **Compétences** : la suppression est refusée (409) si un talent ou une mission utilise la
+  compétence. Sinon, `ON DELETE CASCADE` la retirerait partout sans prévenir.
 - **Journal** : `admin_action_logs` enregistre qui, quoi, quand et sur quelle cible. Il n'a
   aucune colonne de texte libre, pour ne pas y écrire de donnée personnelle (loi 09-08).
 - **Migration `20261226_0003`** : elle vérifie si les tables existent, car `0001_initial` crée
   toutes les tables des modèles actuels sur une base neuve.
 - **Tests** : `tests/admin/` utilise SQLite en mémoire, car la CI n'a pas de PostgreSQL.
+  Ils montent le router admin dans une application de test, sans dépendre de `app/main.py`.
