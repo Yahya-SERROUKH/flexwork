@@ -13,8 +13,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.models.entities import LoginChallenge, User
 from app.modules.auth.security import hash_password, verify_password
+from app.modules.users.models import LoginChallenge, User
 
 
 class ChallengeAnswer(BaseModel):
@@ -31,11 +31,19 @@ def send_email(recipient: str, subject: str, body: str):
     message["To"] = recipient
     message["Subject"] = subject
     message.set_content(body)
-    local_capture = cfg.smtp_allow_plaintext and cfg.smtp_host in {"mailpit", "127.0.0.1", "localhost"} and not cfg.smtp_username and not cfg.smtp_password
+    local_capture = (
+        cfg.smtp_allow_plaintext
+        and cfg.smtp_host in {"mailpit", "127.0.0.1", "localhost"}
+        and not cfg.smtp_username
+        and not cfg.smtp_password
+    )
     context = ssl.create_default_context()
     try:
-        transport = (smtplib.SMTP_SSL(cfg.smtp_host, cfg.smtp_port, timeout=8, context=context)
-                     if cfg.smtp_implicit_tls else smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=8))
+        transport = (
+            smtplib.SMTP_SSL(cfg.smtp_host, cfg.smtp_port, timeout=8, context=context)
+            if cfg.smtp_implicit_tls
+            else smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=8)
+        )
         with transport as smtp:
             if not cfg.smtp_implicit_tls and not local_capture:
                 smtp.starttls(context=context)
@@ -47,16 +55,22 @@ def send_email(recipient: str, subject: str, body: str):
 
 
 def send_code(recipient: str, code: str):
-    send_email(recipient, "Votre code de confirmation Waggle",
-               f"Votre code Waggle est {code}. Il expire dans 10 minutes. Ne le partagez pas.")
+    send_email(
+        recipient,
+        "Votre code de confirmation Waggle",
+        f"Votre code Waggle est {code}. Il expire dans 10 minutes. Ne le partagez pas.",
+    )
 
 
 def notify_signup(role: str):
     recipient = get_settings().signup_notify_email
     if recipient:
         try:
-            send_email(recipient, "Nouvelle inscription sur Waggle",
-                       f"Un nouveau compte {role} vient d’être créé sur Waggle.")
+            send_email(
+                recipient,
+                "Nouvelle inscription sur Waggle",
+                f"Un nouveau compte {role} vient d’être créé sur Waggle.",
+            )
         except HTTPException:
             logging.getLogger(__name__).warning("Notification d’inscription non remise.")
 
@@ -82,8 +96,11 @@ def issue(db: Session, user: User):
 
 
 def consume(db: Session, answer: ChallengeAnswer):
-    row = db.scalar(select(LoginChallenge).where(
-        LoginChallenge.challenge_id == answer.challenge_id).with_for_update())
+    row = db.scalar(
+        select(LoginChallenge)
+        .where(LoginChallenge.challenge_id == answer.challenge_id)
+        .with_for_update()
+    )
     invalid = HTTPException(401, "Code incorrect ou expiré.")
     if not row or row.attempts >= 5 or int(time.time()) >= row.issued_at + 600:
         raise invalid

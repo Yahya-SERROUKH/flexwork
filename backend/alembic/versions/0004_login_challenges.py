@@ -1,6 +1,6 @@
 """Single-use email login challenges."""
 from alembic import op
-from app.models.entities import LoginChallenge
+from app.modules.users.models import LoginChallenge
 
 revision = "0004_login_challenges"
 down_revision = "0003_schedule"

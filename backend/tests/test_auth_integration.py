@@ -15,10 +15,12 @@ from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-import app.models.entities as entities
 from app.core.database import Base, get_db
 from app.main import app
 from app.modules.auth.security import COOKIE_NAME, create_access_token
+from app.modules.clients.models import ClientProfile
+from app.modules.talents.models import TalentProfile
+from app.modules.users.models import User
 from tests.test_auth import CLIENT_PAYLOAD, TALENT_PAYLOAD
 
 
@@ -54,18 +56,20 @@ def mailbox(monkeypatch):
     return messages
 
 
-def test_register_login_me_logout_against_real_db(client: TestClient, db_session: Session, mailbox) -> None:
+def test_register_login_me_logout_against_real_db(
+    client: TestClient, db_session: Session, mailbox
+) -> None:
     register = client.post("/auth/register", json=TALENT_PAYLOAD)
     assert register.status_code == 201
     user_id = uuid.UUID(register.json()["user"]["id"])
 
-    user = db_session.get(entities.User, user_id)
+    user = db_session.get(User, user_id)
     assert user is not None
     assert user.email == "amina@example.com"
     assert user.password_hash.startswith("$argon2id$")
     assert user.is_active is True
     assert user.consent_accepted_at is not None
-    assert db_session.scalar(select(func.count()).select_from(entities.TalentProfile)) == 1
+    assert db_session.scalar(select(func.count()).select_from(TalentProfile)) == 1
 
     login = client.post(
         "/auth/login", json={"email": "amina@example.com", "password": "motdepasse10"}
@@ -74,7 +78,12 @@ def test_register_login_me_logout_against_real_db(client: TestClient, db_session
     assert "set-cookie" not in login.headers
     assert client.get("/auth/me").status_code == 401
     answer = {**login.json(), "code": mailbox[user.email]}
-    assert client.post("/auth/login", json={"email": user.email, "password": TALENT_PAYLOAD["password"]}).status_code == 429
+    assert (
+        client.post(
+            "/auth/login", json={"email": user.email, "password": TALENT_PAYLOAD["password"]}
+        ).status_code
+        == 429
+    )
     verified = client.post("/auth/login/verify", json=answer)
     assert verified.status_code == 200
     cookie = verified.headers["set-cookie"].lower()
@@ -93,14 +102,14 @@ def test_duplicate_email_is_rejected_without_partial_data(
     duplicate = client.post("/auth/register", json={**TALENT_PAYLOAD, "email": "AMINA@EXAMPLE.COM"})
     assert duplicate.status_code == 409
     assert duplicate.json()["detail"] == "Cette adresse e-mail est déjà utilisée"
-    assert db_session.scalar(select(func.count()).select_from(entities.User)) == 1
-    assert db_session.scalar(select(func.count()).select_from(entities.TalentProfile)) == 1
+    assert db_session.scalar(select(func.count()).select_from(User)) == 1
+    assert db_session.scalar(select(func.count()).select_from(TalentProfile)) == 1
 
 
 def test_client_profile_is_saved_atomically(client: TestClient, db_session: Session) -> None:
     response = client.post("/auth/register", json=CLIENT_PAYLOAD)
     assert response.status_code == 201
-    profile = db_session.scalar(select(entities.ClientProfile))
+    profile = db_session.scalar(select(ClientProfile))
     assert profile is not None
     assert profile.company_name == "Café Casa"
     assert profile.zone == "Casablanca - Maarif"
@@ -108,7 +117,7 @@ def test_client_profile_is_saved_atomically(client: TestClient, db_session: Sess
 
 def test_suspended_user_cannot_login_or_use_token(client: TestClient, db_session: Session) -> None:
     register = client.post("/auth/register", json=TALENT_PAYLOAD)
-    user = db_session.get(entities.User, uuid.UUID(register.json()["user"]["id"]))
+    user = db_session.get(User, uuid.UUID(register.json()["user"]["id"]))
     assert user is not None
     token = create_access_token(user.id, user.role.value)
 
@@ -138,10 +147,12 @@ def test_commit_integrity_error_rolls_back_and_returns_409(
     assert response.status_code == 409
 
     monkeypatch.setattr(db_session, "commit", original_commit)
-    assert db_session.scalar(select(func.count()).select_from(entities.User)) == 0
+    assert db_session.scalar(select(func.count()).select_from(User)) == 0
 
 
-def test_availability_and_mission_application(client: TestClient, db_session: Session, mailbox) -> None:
+def test_availability_and_mission_application(
+    client: TestClient, db_session: Session, mailbox
+) -> None:
     from datetime import date, timedelta
 
     def switch_account(payload):
@@ -149,17 +160,30 @@ def test_availability_and_mission_application(client: TestClient, db_session: Se
         credentials = {key: payload[key] for key in ("email", "password")}
         challenge = client.post("/auth/login", json=credentials)
         assert challenge.status_code == 202
-        assert client.post("/auth/login/verify", json={**challenge.json(), "code": mailbox[payload["email"]]}).status_code == 200
+        assert (
+            client.post(
+                "/auth/login/verify", json={**challenge.json(), "code": mailbox[payload["email"]]}
+            ).status_code
+            == 200
+        )
 
     switch_account(CLIENT_PAYLOAD)
-    offer = dict(title="Renfort accueil", description="Accueil du matin", zone="Rabat",
-                 scheduled_date=str(date.today() + timedelta(days=7)), hourly_rate=50,
-                 start_time="09:15", end_time="11:45")
+    offer = dict(
+        title="Renfort accueil",
+        description="Accueil du matin",
+        zone="Rabat",
+        scheduled_date=str(date.today() + timedelta(days=7)),
+        hourly_rate=50,
+        start_time="09:15",
+        end_time="11:45",
+    )
     response = client.post("/missions", json=offer)
     assert response.status_code == 201
     mission_id = response.json()["id"]
     switch_account(TALENT_PAYLOAD)
-    slot = dict(category="Accueil", day_of_week=1, hourly_rate=50, start_time="09:00", end_time="12:00")
+    slot = dict(
+        category="Accueil", day_of_week=1, hourly_rate=50, start_time="09:00", end_time="12:00"
+    )
     response = client.post("/talents/me/availability", json=slot)
     assert response.status_code == 201
     slot_id = response.json()["id"]
@@ -171,6 +195,7 @@ def test_availability_and_mission_application(client: TestClient, db_session: Se
     assert client.delete(f"/talents/me/availability/{slot_id}").status_code == 204
     assert client.get("/talents/availability").json() == []
 
+
 def test_login_code_attempt_limit(client, mailbox):
     client.post("/auth/register", json=TALENT_PAYLOAD)
     credentials = {key: TALENT_PAYLOAD[key] for key in ("email", "password")}
@@ -178,5 +203,7 @@ def test_login_code_attempt_limit(client, mailbox):
     code = mailbox[credentials["email"]]
     wrong = "000000" if code != "000000" else "000001"
     for _ in range(5):
-        assert client.post("/auth/login/verify", json={**challenge, "code": wrong}).status_code == 401
+        assert (
+            client.post("/auth/login/verify", json={**challenge, "code": wrong}).status_code == 401
+        )
     assert client.post("/auth/login/verify", json={**challenge, "code": code}).status_code == 401

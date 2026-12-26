@@ -9,7 +9,6 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.main import app as main_app
-from app.models.entities import ClientProfile, TalentProfile, User, UserRole
 from app.modules.auth import dependencies, service
 from app.modules.auth.dependencies import require_roles
 from app.modules.auth.security import (
@@ -19,6 +18,10 @@ from app.modules.auth.security import (
     hash_password,
     verify_password,
 )
+from app.modules.clients.models import ClientProfile
+from app.modules.talents.models import TalentProfile
+from app.modules.users.models import User
+from app.shared.enums import UserRole
 
 TALENT_PAYLOAD = {
     "first_name": "Amina",

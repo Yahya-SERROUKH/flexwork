@@ -5,8 +5,9 @@ from fastapi import Cookie, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.models.entities import User, UserRole
 from app.modules.auth.security import COOKIE_NAME, decode_access_token
+from app.modules.users.models import User
+from app.shared.enums import UserRole
 
 UNAUTHORIZED_MESSAGE = "Authentification requise"
 

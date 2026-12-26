@@ -1,21 +1,23 @@
-from fastapi import BackgroundTasks, APIRouter, Depends, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.database import get_db
-from app.models.entities import User
-from app.modules.auth.dependencies import get_current_user
 from app.modules.auth import email_challenge
+from app.modules.auth.dependencies import get_current_user
 from app.modules.auth.schemas import AuthResponse, LoginRequest, RegisterRequest, UserRead
 from app.modules.auth.security import COOKIE_NAME, create_access_token
 from app.modules.auth.service import authenticate_user, register_user
+from app.modules.users.models import User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)) -> AuthResponse:
+def register(
+    payload: RegisterRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)
+) -> AuthResponse:
     """Create a Talent or Client account with its profile in one transaction."""
     user = register_user(db, payload)
     background_tasks.add_task(email_challenge.notify_signup, user.role.value)

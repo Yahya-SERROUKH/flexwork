@@ -5,9 +5,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models.entities import ClientProfile, TalentProfile, User, UserRole
 from app.modules.auth.schemas import RegisterRequest
 from app.modules.auth.security import hash_password, verify_password
+from app.modules.clients.models import ClientProfile
+from app.modules.talents.models import TalentProfile
+from app.modules.users.models import User
+from app.shared.enums import UserRole
 
 DUPLICATE_EMAIL_MESSAGE = "Cette adresse e-mail est déjà utilisée"
 INVALID_CREDENTIALS_MESSAGE = "Identifiants incorrects"
