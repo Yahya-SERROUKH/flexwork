@@ -5,7 +5,7 @@ import type { AuthUser, RegisterPayload } from "./api";
 export interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<AuthUser>;
+  completeLogin: (challenge: string, code: string) => Promise<AuthUser>;
   register: (payload: RegisterPayload) => Promise<AuthUser>;
   logout: () => Promise<void>;
 }

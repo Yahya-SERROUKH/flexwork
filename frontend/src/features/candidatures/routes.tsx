@@ -1,1 +1,3 @@
-export default [{ path: "/candidatures", element: <h1 className="p-8 text-2xl">candidatures</h1> }];
+import { Navigate } from "react-router-dom";
+
+export default [{ path: "/candidatures", element: <Navigate to="/auth/espace#missions" replace /> }];

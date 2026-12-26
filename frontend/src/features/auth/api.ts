@@ -70,7 +70,7 @@ function toApiError(status: number, body: unknown): ApiError {
   return new ApiError(status, "Une erreur est survenue. Réessayez.");
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
@@ -99,8 +99,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
-export function login(email: string, password: string): Promise<AuthResponse> {
-  return request<AuthResponse>("/auth/login", {
+export function login(email: string, password: string): Promise<{ challenge_id: string }> {
+  return request<{ challenge_id: string }>("/auth/login", {
     method: "POST",
     body: JSON.stringify({ email, password }),
   });
@@ -119,4 +119,11 @@ export function fetchMe(): Promise<AuthUser> {
 
 export function logout(): Promise<{ message: string }> {
   return request<{ message: string }>("/auth/logout", { method: "POST" });
+}
+
+
+export function verifyLogin(challenge_id: string, code: string) {
+  return request<AuthResponse>("/auth/login/verify", {
+    method: "POST", body: JSON.stringify({ challenge_id, code }),
+  });
 }

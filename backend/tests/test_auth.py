@@ -177,22 +177,6 @@ def test_register_validation_errors(fake_db: FakeDB) -> None:
     assert len(fake_db.users) == 0
 
 
-def test_login_success_sets_httponly_cookie(fake_db: FakeDB) -> None:
-    client = TestClient(main_app)
-    assert client.post("/auth/register", json=TALENT_PAYLOAD).status_code == 201
-
-    response = client.post(
-        "/auth/login", json={"email": "amina@example.com", "password": "motdepasse10"}
-    )
-    assert response.status_code == 200
-    assert response.json()["message"] == "Connexion réussie"
-    cookie = response.headers.get("set-cookie", "")
-    assert f"{COOKIE_NAME}=" in cookie
-    assert "httponly" in cookie.lower()
-    assert "samesite=lax" in cookie.lower()
-    assert "max-age=3600" in cookie.lower()
-
-
 def test_login_invalid_credentials_are_generic(fake_db: FakeDB) -> None:
     client = TestClient(main_app)
     client.post("/auth/register", json=TALENT_PAYLOAD)

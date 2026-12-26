@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { AuthContext } from "./AuthContext";
-import { fetchMe, login as loginRequest, logout as logoutRequest, register as registerRequest } from "./api";
+import { fetchMe, verifyLogin, logout as logoutRequest, register as registerRequest } from "./api";
 import type { AuthUser, RegisterPayload } from "./api";
 
 interface AuthProviderProps {
@@ -20,8 +20,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       .finally(() => setLoading(false));
   }, []);
 
-  async function login(email: string, password: string): Promise<AuthUser> {
-    const response = await loginRequest(email, password);
+  async function completeLogin(challenge: string, code: string): Promise<AuthUser> {
+    const response = await verifyLogin(challenge, code);
     setUser(response.user);
     return response.user;
   }
@@ -37,7 +37,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, completeLogin, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,3 +1,4 @@
+import { WorkPanel } from "./WorkPanel";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 
@@ -49,6 +50,8 @@ export function AccountPage() {
           {error}
         </p>
       ) : null}
+
+      {user.role !== "admin" && <WorkPanel role={user.role} />}
 
       <button
         type="button"

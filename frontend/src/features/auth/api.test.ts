@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, fetchMe, login, logout, register } from "./api";
 
-const API_URL = "http://localhost:8000";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue({
@@ -20,11 +20,11 @@ afterEach(() => {
 
 describe("auth API client", () => {
   it("sends credentials: include on login", async () => {
-    const fetchMock = mockFetch(200, { message: "Connexion réussie", user: { id: "1" } });
+    const fetchMock = mockFetch(202, { challenge_id: "challenge" });
 
     const result = await login("amina@example.com", "motdepasse10");
 
-    expect(result.message).toBe("Connexion réussie");
+    expect(result.challenge_id).toBe("challenge");
     expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/auth/login`, {
       credentials: "include",
       headers: { "Content-Type": "application/json" },

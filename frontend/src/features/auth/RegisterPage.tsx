@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 
 import { AuthLayout } from "./AuthLayout";
 import { useAuth } from "./AuthContext";
-import { ApiError } from "./api";
+import { ApiError, login } from "./api";
 import type { RegisterPayload } from "./api";
 import { Field, SelectField } from "./Field";
 import { RoleTabs } from "./RoleTabs";
@@ -14,7 +14,8 @@ import { SECTORS, ZONES } from "./constants";
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
-  const [role, setRole] = useState<AccountRole>("talent");
+  const [params] = useSearchParams();
+  const [role, setRole] = useState<AccountRole>(() => params.get("role") === "client" ? "client" : "talent");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -66,7 +67,15 @@ export function RegisterPage() {
     setSubmitting(true);
     try {
       await register(payload);
-      navigate("/auth/connexion", { replace: true, state: { created: true } });
+      const state = { created: true, email: payload.email };
+      try {
+        const { challenge_id } = await login(payload.email, password);
+        navigate("/auth/connexion", { replace: true, state: { ...state, challenge_id } });
+      } catch (error) {
+        navigate("/auth/connexion", { replace: true, state: {
+          ...state, deliveryError: error instanceof Error ? error.message : "Envoi du code indisponible.",
+        } });
+      }
     } catch (error) {
       if (error instanceof ApiError) {
         setErrorMessage(error.message);
@@ -80,7 +89,7 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout view={role}>
       <h1 className="mb-6 text-3xl font-bold">Créer un compte</h1>
 
       <RoleTabs value={role} onChange={setRole} />
@@ -94,7 +103,7 @@ export function RegisterPage() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label="Prénom"
@@ -122,7 +131,7 @@ export function RegisterPage() {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           error={fieldErrors.email}
-          hint="Une adresse universitaire permet d'obtenir le badge étudiant vérifié"
+          hint={role === "talent" ? "Utilisez une adresse à laquelle vous avez accès pour recevoir votre code." : undefined}
           required
         />
 
@@ -188,6 +197,7 @@ export function RegisterPage() {
           label="Mot de passe"
           type="password"
           autoComplete="new-password"
+          minLength={10}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           error={fieldErrors.password}
@@ -198,6 +208,7 @@ export function RegisterPage() {
         <label className="block text-xs text-[#6B7280]">
           <input
             type="checkbox"
+            required
             checked={consentAccepted}
             onChange={(event) => setConsentAccepted(event.target.checked)}
             className="mr-2 accent-[#1C2E6B]"

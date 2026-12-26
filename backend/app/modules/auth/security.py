@@ -31,6 +31,7 @@ def create_access_token(user_id: UUID, role: str, settings: Settings | None = No
     now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
+        "email_step": True,
         "role": role,
         "iat": now,
         "exp": now + timedelta(minutes=config.jwt_expire_minutes),

@@ -25,3 +25,7 @@ Modules : auth, talents, clients, missions, matching, candidatures, pointage, ev
 - Dépendance Python : l'ajouter dans `backend/requirements.txt`, puis `docker compose up --build`.
 - Dépendance npm : `docker compose run --rm frontend npm install <paquet>`, puis `docker compose up --build -V`.
 - Migration : `docker compose exec backend alembic revision --autogenerate -m "message"`, puis `docker compose exec backend alembic upgrade head`.
+
+### Connexion par e-mail
+
+Après le mot de passe, Waggle envoie un code à six chiffres. La session est ouverte après confirmation du code. Configurez le relais dans le fichier local `.env` avec les variables `SMTP_*` de [.env.example](.env.example), puis redémarrez le backend. Utilisez le port 587 pour STARTTLS, ou le port 465 avec `SMTP_IMPLICIT_TLS=true`. Renseignez une adresse d’expédition autorisée par le fournisseur. En production, fournissez également une clé `JWT_SECRET_KEY` aléatoire et persistante, utilisez HTTPS et activez `COOKIE_SECURE=true`. Appliquez les migrations avec `alembic upgrade head` depuis le backend.

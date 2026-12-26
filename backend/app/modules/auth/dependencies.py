@@ -24,7 +24,7 @@ def get_current_user(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=UNAUTHORIZED_MESSAGE)
 
     payload = decode_access_token(access_token)
-    if payload is None:
+    if payload is None or payload.get("email_step") is not True:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=UNAUTHORIZED_MESSAGE)
 
     try:

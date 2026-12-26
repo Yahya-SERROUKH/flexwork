@@ -4,20 +4,19 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { AuthLayout } from "./AuthLayout";
 import { useAuth } from "./AuthContext";
-import { ApiError } from "./api";
+import { ApiError, login } from "./api";
 import { Field } from "./Field";
-import { RoleTabs } from "./RoleTabs";
-import type { AccountRole } from "./RoleTabs";
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { completeLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const createdAccount = Boolean((location.state as { created?: boolean } | null)?.created);
-  const [role, setRole] = useState<AccountRole>("talent");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState<string>(location.state?.email ?? "");
+  const [challenge, setChallenge] = useState<string>(location.state?.challenge_id ?? "");
+  const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(location.state?.deliveryError ?? null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -28,7 +27,13 @@ export function LoginPage() {
     setSubmitting(true);
 
     try {
-      await login(email.trim(), password);
+      if (!challenge) {
+        const result = await login(email.trim(), password);
+        setChallenge(result.challenge_id);
+        setPassword("");
+        return;
+      }
+      await completeLogin(challenge, code);
       navigate("/auth/espace", { replace: true });
     } catch (error) {
       if (error instanceof ApiError) {
@@ -43,12 +48,11 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout>
-      <h1 className="mb-6 text-3xl font-bold">Se connecter</h1>
+    <AuthLayout view="login">
+      <h1 className="mb-6 text-3xl font-bold">{challenge ? "Vérifiez votre e-mail" : "Se connecter"}</h1>
 
-      <RoleTabs value={role} onChange={setRole} />
 
-      {createdAccount ? (
+      {createdAccount && !challenge ? (
         <div
           className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
           role="status"
@@ -66,7 +70,15 @@ export function LoginPage() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {challenge ? <>
+          <p>Entrez le code envoyé à <strong>{email}</strong>. Il est valable 10 minutes.</p>
+          <Field label="Code à six chiffres" value={code} inputMode="numeric" autoComplete="one-time-code"
+            pattern="[0-9]{6}" maxLength={6} autoFocus required onChange={event => setCode(event.target.value)} />
+          <button type="button" className="text-sm underline" onClick={() => {
+            setChallenge(""); setCode(""); setErrorMessage(null);
+          }}>Recommencer avec mon mot de passe</button>
+        </> : <>
         <Field
           label="E-mail"
           type="email"
@@ -85,16 +97,16 @@ export function LoginPage() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           error={fieldErrors.password}
-          hint="10 caractères minimum"
           required
         />
 
+        </>}
         <button
           type="submit"
           disabled={submitting}
           className="w-full rounded-xl bg-[#1C2E6B] py-3 font-semibold text-white transition hover:bg-[#14224F] disabled:opacity-60"
         >
-          {submitting ? "Connexion..." : "Se connecter"}
+          {submitting ? "Veuillez patienter…" : challenge ? "Confirmer la connexion" : "Recevoir mon code"}
         </button>
       </form>
 

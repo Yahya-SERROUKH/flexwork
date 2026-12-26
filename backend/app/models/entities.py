@@ -1,11 +1,12 @@
 import enum
 import uuid
-from datetime import datetime, time
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
@@ -183,6 +184,8 @@ class TimeSlot(Base):
     talent_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("talent_profiles.id", ondelete="CASCADE"), index=True
     )
+    category: Mapped[str | None] = mapped_column(String(100))
+    hourly_rate: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     day_of_week: Mapped[int] = mapped_column(Integer, nullable=False)
     mission_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("missions.id", ondelete="SET NULL"), index=True
@@ -219,6 +222,9 @@ class Mission(Base, TimestampMixin):
     client_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("client_profiles.id", ondelete="CASCADE"), index=True
     )
+    scheduled_date: Mapped[date | None] = mapped_column(Date)
+    start_time: Mapped[time | None] = mapped_column(Time)
+    end_time: Mapped[time | None] = mapped_column(Time)
     assigned_talent_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("talent_profiles.id"), index=True
     )
@@ -477,3 +483,12 @@ class Report(Base, TimestampMixin):
     handler: Mapped[User | None] = relationship(
         foreign_keys=[handled_by_id], back_populates="reports_handled"
     )
+
+
+class LoginChallenge(Base):
+    __tablename__ = "login_challenges"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    challenge_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), unique=True, nullable=False)
+    code_hash: Mapped[str] = mapped_column(String(255))
+    issued_at: Mapped[int] = mapped_column(Integer)
+    attempts: Mapped[int] = mapped_column(Integer)

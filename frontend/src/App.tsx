@@ -15,7 +15,6 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<h1 className="p-8 text-2xl">FlexWork</h1>} />
           {routes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}

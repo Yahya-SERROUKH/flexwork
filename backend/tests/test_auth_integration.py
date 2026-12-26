@@ -47,7 +47,14 @@ def client(db_session: Session) -> TestClient:
     app.dependency_overrides.clear()
 
 
-def test_register_login_me_logout_against_real_db(client: TestClient, db_session: Session) -> None:
+@pytest.fixture
+def mailbox(monkeypatch):
+    messages = {}
+    monkeypatch.setattr("app.modules.auth.email_challenge.send_code", messages.__setitem__)
+    return messages
+
+
+def test_register_login_me_logout_against_real_db(client: TestClient, db_session: Session, mailbox) -> None:
     register = client.post("/auth/register", json=TALENT_PAYLOAD)
     assert register.status_code == 201
     user_id = uuid.UUID(register.json()["user"]["id"])
@@ -63,7 +70,16 @@ def test_register_login_me_logout_against_real_db(client: TestClient, db_session
     login = client.post(
         "/auth/login", json={"email": "amina@example.com", "password": "motdepasse10"}
     )
-    assert login.status_code == 200
+    assert login.status_code == 202
+    assert "set-cookie" not in login.headers
+    assert client.get("/auth/me").status_code == 401
+    answer = {**login.json(), "code": mailbox[user.email]}
+    assert client.post("/auth/login", json={"email": user.email, "password": TALENT_PAYLOAD["password"]}).status_code == 429
+    verified = client.post("/auth/login/verify", json=answer)
+    assert verified.status_code == 200
+    cookie = verified.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=lax" in cookie and "max-age=3600" in cookie
+    assert client.post("/auth/login/verify", json=answer).status_code == 401
     assert client.get("/auth/me").json()["id"] == str(user_id)
 
     assert client.post("/auth/logout").status_code == 200
@@ -123,3 +139,44 @@ def test_commit_integrity_error_rolls_back_and_returns_409(
 
     monkeypatch.setattr(db_session, "commit", original_commit)
     assert db_session.scalar(select(func.count()).select_from(entities.User)) == 0
+
+
+def test_availability_and_mission_application(client: TestClient, db_session: Session, mailbox) -> None:
+    from datetime import date, timedelta
+
+    def switch_account(payload):
+        assert client.post("/auth/register", json=payload).status_code == 201
+        credentials = {key: payload[key] for key in ("email", "password")}
+        challenge = client.post("/auth/login", json=credentials)
+        assert challenge.status_code == 202
+        assert client.post("/auth/login/verify", json={**challenge.json(), "code": mailbox[payload["email"]]}).status_code == 200
+
+    switch_account(CLIENT_PAYLOAD)
+    offer = dict(title="Renfort accueil", description="Accueil du matin", zone="Rabat",
+                 scheduled_date=str(date.today() + timedelta(days=7)), hourly_rate=50,
+                 start_time="09:15", end_time="11:45")
+    response = client.post("/missions", json=offer)
+    assert response.status_code == 201
+    mission_id = response.json()["id"]
+    switch_account(TALENT_PAYLOAD)
+    slot = dict(category="Accueil", day_of_week=1, hourly_rate=50, start_time="09:00", end_time="12:00")
+    response = client.post("/talents/me/availability", json=slot)
+    assert response.status_code == 201
+    slot_id = response.json()["id"]
+    assert client.post("/talents/me/availability", json=slot).status_code == 409
+    assert client.get("/talents/availability").json()[0]["id"] == slot_id
+    assert client.post(f"/missions/{mission_id}/applications").status_code == 201
+    assert client.post(f"/missions/{mission_id}/applications").status_code == 409
+    assert client.get("/missions").json()[0]["applied"]
+    assert client.delete(f"/talents/me/availability/{slot_id}").status_code == 204
+    assert client.get("/talents/availability").json() == []
+
+def test_login_code_attempt_limit(client, mailbox):
+    client.post("/auth/register", json=TALENT_PAYLOAD)
+    credentials = {key: TALENT_PAYLOAD[key] for key in ("email", "password")}
+    challenge = client.post("/auth/login", json=credentials).json()
+    code = mailbox[credentials["email"]]
+    wrong = "000000" if code != "000000" else "000001"
+    for _ in range(5):
+        assert client.post("/auth/login/verify", json={**challenge, "code": wrong}).status_code == 401
+    assert client.post("/auth/login/verify", json={**challenge, "code": code}).status_code == 401

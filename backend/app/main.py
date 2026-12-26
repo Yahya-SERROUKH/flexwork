@@ -3,6 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
 from app.modules.auth.router import router as auth_router
+from app.modules.talents.router import router as talents_router
+from app.modules.missions.router import router as missions_router
 
 settings = get_settings()
 
@@ -22,6 +24,8 @@ app.add_middleware(
 
 
 app.include_router(auth_router)
+app.include_router(talents_router)
+app.include_router(missions_router)
 
 
 @app.get("/", tags=["health"])
