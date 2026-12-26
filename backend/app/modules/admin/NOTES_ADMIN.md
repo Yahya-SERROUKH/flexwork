@@ -180,6 +180,17 @@ Vu le 26/12/2026, la branche n'est pas encore dans `develop`. Git la fusionne sa
 - **Parcours** : les statuts `proposee` et `refusee` ajoutent la proposition directe du client au
   talent, comme dans la maquette (partie 13). Revoir alors le taux d'acceptation et les e-mails.
 
+### 17. Aide : règles à garder à jour
+
+- **Règles des missions** : `features/admin/faq.ts` cite le délai de 12 h, les pourcentages de la
+  fiabilité (50, 30 et 20 %), le QR code et le code PIN. Si l'équipe change une règle, corriger ce
+  fichier. Au 26/12/2026, la validation par code PIN n'est pas encore codée.
+- **Compte suspendu** : la réponse dit que la personne ne peut plus utiliser FlexWork. Ce sera vrai
+  quand la connexion et les autres modules vérifieront `is_active` (partie 8).
+- **Aide du client et du talent** : la maquette y reprend les questions sur les missions. L'équipe
+  pourra partager ces textes. Pour l'annulation, la maquette parle de toutes les annulations ; ici,
+  seules celles du talent comptent dans son score, comme dans `feat/client-dashboards`.
+
 ## Décisions
 
 - **Zones** : une zone est désactivée (`is_active = false`), jamais supprimée. Son nom est
