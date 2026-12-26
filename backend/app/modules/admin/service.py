@@ -1,6 +1,7 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
@@ -13,6 +14,7 @@ from app.modules.admin.schemas import (
     AccountParams,
     AccountStatus,
     AccountUpdate,
+    ActivityOut,
     BadgeOut,
     BadgeParams,
     BadgeReview,
@@ -26,6 +28,7 @@ from app.modules.admin.schemas import (
     SkillCreate,
     SkillOut,
     SkillUpdate,
+    WeekCount,
     ZoneCreate,
     ZoneOut,
     ZoneUpdate,
@@ -36,6 +39,11 @@ from app.shared.enums import UserRole
 
 SKILL_EXISTS = "Cette compétence existe déjà."
 ZONE_EXISTS = "Cette zone existe déjà."
+
+# Les semaines et les mois du tableau de bord commencent à minuit, heure du Maroc.
+LOCAL_TIMEZONE = ZoneInfo("Africa/Casablanca")
+ACTIVITY_WEEKS = 6
+MAX_BADGE_TYPES = 5
 
 
 def _conflict(message: str) -> HTTPException:
@@ -301,3 +309,34 @@ def review_badge(db: Session, admin: User, badge_id: uuid.UUID, data: BadgeRevie
     repository.add_action_log(db, admin.id, action, "badge", badge.id)
     db.commit()
     return _badge_out(badge)
+
+
+def _local_midnight(day: date) -> datetime:
+    return datetime.combine(day, time.min, LOCAL_TIMEZONE).astimezone(UTC)
+
+
+def get_activity(db: Session, now: datetime) -> ActivityOut:
+    today = now.astimezone(LOCAL_TIMEZONE).date()
+    month_start = today.replace(day=1)
+    next_month = (month_start + timedelta(days=31)).replace(day=1)
+    current_week = today - timedelta(days=today.weekday())
+    weeks = [current_week - timedelta(weeks=n) for n in reversed(range(ACTIVITY_WEEKS))]
+
+    days = [(month_start, next_month), *((week, week + timedelta(weeks=1)) for week in weeks)]
+    missions_this_month, *missions_by_week = repository.count_completed_missions(
+        db, [(_local_midnight(start), _local_midnight(end)) for start, end in days]
+    )
+    selected, not_selected = repository.count_application_decisions(db)
+    decided = selected + not_selected
+    return ActivityOut(
+        missions_this_month=missions_this_month,
+        acceptance_rate=round(100 * selected / decided) if decided else None,
+        active_users_this_week=repository.count_active_users(db, _local_midnight(current_week)),
+        missions_by_week=[
+            WeekCount(week_start=week, count=count)
+            for week, count in zip(weeks, missions_by_week, strict=True)
+        ],
+        pending_badges=repository.count_pending_badges(db),
+        pending_badge_types=repository.list_pending_badge_types(db, MAX_BADGE_TYPES),
+        reported_accounts=repository.count_reported_accounts(db),
+    )

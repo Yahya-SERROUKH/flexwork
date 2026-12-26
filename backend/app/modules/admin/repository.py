@@ -1,14 +1,25 @@
 import uuid
+from collections.abc import Sequence
+from datetime import datetime
 
-from sqlalchemy import ColumnElement, Select, exists, func, or_, select
+from sqlalchemy import ColumnElement, Select, exists, func, or_, select, union
 from sqlalchemy.orm import Session, joinedload
 
 from app.modules.admin.models import AdminActionLog, Report, ReportStatus, Zone
-from app.modules.admin.schemas import AccountParams, AccountStatus, BadgeParams, ReportParams
+from app.modules.admin.schemas import (
+    AccountParams,
+    AccountStatus,
+    BadgeParams,
+    BadgeStatus,
+    ReportParams,
+)
+from app.modules.checkin.models import CheckIn
 from app.modules.clients.models import ClientProfile
-from app.modules.missions.models import MissionSkill
-from app.modules.talents.models import Skill, TalentSkill
+from app.modules.missions.models import Application, Mission, MissionSkill
+from app.modules.reviews.models import Review
+from app.modules.talents.models import Skill, TalentProfile, TalentSkill
 from app.modules.users.models import User, VerificationBadge
+from app.shared.enums import ApplicationStatus, MissionStatus, UserRole
 
 
 def _count(db: Session, query: Select) -> int:
@@ -110,6 +121,84 @@ def list_badges(db: Session, params: BadgeParams) -> tuple[list[VerificationBadg
         .offset(params.offset)
     )
     return list(badges), total
+
+
+def count_completed_missions(
+    db: Session, periods: Sequence[tuple[datetime, datetime]]
+) -> list[int]:
+    """Missions terminées dans chaque période [début, fin[, en UTC."""
+    # TODO : utiliser une vraie date de fin quand le module missions l'enregistrera.
+    completed_at = func.coalesce(CheckIn.check_out_at, Mission.updated_at)
+    counts = (
+        func.count().filter(completed_at >= start, completed_at < end) for start, end in periods
+    )
+    query = (
+        select(*counts)
+        .select_from(Mission)
+        .outerjoin(CheckIn, CheckIn.mission_id == Mission.id)
+        .where(Mission.status == MissionStatus.COMPLETED)
+    )
+    return list(db.execute(query).one())
+
+
+def count_application_decisions(db: Session) -> tuple[int, int]:
+    """Nombre de candidatures retenues et non retenues."""
+    statuses = (ApplicationStatus.SELECTED, ApplicationStatus.NOT_SELECTED)
+    counts = (func.count().filter(Application.status == status) for status in statuses)
+    selected, not_selected = db.execute(select(*counts).select_from(Application)).one()
+    return selected, not_selected
+
+
+def count_active_users(db: Session, since: datetime) -> int:
+    """Talents et clients ayant postulé, publié une mission, pointé ou laissé un avis."""
+    # TODO : utiliser la date de dernière connexion quand le module auth l'enregistrera.
+    applied = (
+        select(TalentProfile.user_id)
+        .join(Application, Application.talent_id == TalentProfile.id)
+        .where(Application.applied_at >= since)
+    )
+    published = (
+        select(ClientProfile.user_id)
+        .join(Mission, Mission.client_id == ClientProfile.id)
+        .where(Mission.created_at >= since)
+    )
+    checked_in = (
+        select(TalentProfile.user_id)
+        .join(Mission, Mission.assigned_talent_id == TalentProfile.id)
+        .join(CheckIn, CheckIn.mission_id == Mission.id)
+        .where(or_(CheckIn.check_in_at >= since, CheckIn.check_out_at >= since))
+    )
+    reviewed = select(Review.author_id).where(Review.created_at >= since)
+    query = select(func.count(User.id)).where(
+        User.id.in_(union(applied, published, checked_in, reviewed)),
+        User.role.in_((UserRole.TALENT, UserRole.CLIENT)),
+    )
+    return db.scalar(query) or 0
+
+
+def count_pending_badges(db: Session) -> int:
+    query = select(func.count(VerificationBadge.id)).where(
+        VerificationBadge.status == BadgeStatus.PENDING.value
+    )
+    return db.scalar(query) or 0
+
+
+def list_pending_badge_types(db: Session, limit: int) -> list[str]:
+    query = (
+        select(VerificationBadge.badge_type)
+        .where(VerificationBadge.status == BadgeStatus.PENDING.value)
+        .distinct()
+        .order_by(VerificationBadge.badge_type)
+        .limit(limit)
+    )
+    return list(db.scalars(query))
+
+
+def count_reported_accounts(db: Session) -> int:
+    query = select(func.count(Report.reported_user_id.distinct())).where(
+        Report.status == ReportStatus.PENDING.value
+    )
+    return db.scalar(query) or 0
 
 
 def add_action_log(

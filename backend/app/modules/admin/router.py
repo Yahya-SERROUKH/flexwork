@@ -1,4 +1,5 @@
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
@@ -12,6 +13,7 @@ from app.modules.admin.schemas import (
     AccountOut,
     AccountParams,
     AccountUpdate,
+    ActivityOut,
     BadgeOut,
     BadgeParams,
     BadgeReview,
@@ -103,3 +105,8 @@ def list_badges(db: Db, params: Annotated[BadgeParams, Query()]) -> Page[BadgeOu
 @router.patch("/badges/{badge_id}")
 def review_badge(db: Db, admin: CurrentAdmin, badge_id: uuid.UUID, data: BadgeReview) -> BadgeOut:
     return service.review_badge(db, admin, badge_id, data)
+
+
+@router.get("/activity")
+def get_activity(db: Db) -> ActivityOut:
+    return service.get_activity(db, datetime.now(UTC))

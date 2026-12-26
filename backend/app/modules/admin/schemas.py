@@ -1,6 +1,6 @@
 import enum
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -180,3 +180,21 @@ class BadgeOut(BaseModel):
     requested_at: datetime
     reviewed_by: PersonOut | None
     reviewed_at: datetime | None
+
+
+class WeekCount(BaseModel):
+    # Lundi de la semaine.
+    week_start: date
+    count: int
+
+
+class ActivityOut(BaseModel):
+    missions_this_month: int
+    # En pourcentage. Vaut null tant qu'aucune candidature n'a reçu de décision.
+    acceptance_rate: int | None
+    active_users_this_week: int
+    # De la plus ancienne semaine à la semaine en cours.
+    missions_by_week: list[WeekCount]
+    pending_badges: int
+    pending_badge_types: list[str]
+    reported_accounts: int

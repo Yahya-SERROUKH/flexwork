@@ -117,6 +117,15 @@ Une carte étudiante est une donnée personnelle (loi 09-08). Le fichier derriè
 doit pas être accessible à toute personne qui a le lien : prévoir un accès réservé aux admins ou
 un lien qui expire, et une durée de conservation.
 
+### 12. Tableau de bord : données manquantes
+
+- **Module missions** : ajouter `completed_at`, rempli au passage à `terminee`. En attendant, une
+  mission terminée est datée par `check_out_at`, sinon par `updated_at`. Dans ce second cas, elle
+  change de semaine si quelqu'un la modifie après coup.
+- **Module auth** : ajouter `last_login_at` à `users`. En attendant, un utilisateur « actif » est
+  un talent ou un client qui a postulé, publié une mission, pointé ou laissé un avis dans la
+  semaine. Une simple visite n'est pas comptée.
+
 ## Décisions
 
 - **Zones** : une zone est désactivée (`is_active = false`), jamais supprimée. Son nom est
@@ -134,6 +143,10 @@ un lien qui expire, et une durée de conservation.
   `email_verified_at`, ni `phone_verified_at` : c'est le rôle du module auth.
 - **Liens des justificatifs** : l'API ne renvoie que les liens `http` et `https`. Sinon,
   `proof_url` vaut `null` et `proof_blocked` vaut `true`.
+- **Tableau de bord** : le taux d'acceptation est `retenue` / (`retenue` + `non_retenue`), depuis
+  le début. Il vaut `null` sans aucune décision. Les semaines vont du lundi au dimanche, à
+  l'heure du Maroc. Les comptes signalés incluent les comptes suspendus, car le signalement reste
+  à traiter.
 - **Données des comptes** : l'API ne renvoie ni e-mail, ni téléphone, ni `password_hash`. La
   recherche accepte quand même l'e-mail.
 - **Journal** : `admin_action_logs` enregistre qui, quoi, quand et sur quelle cible. Il n'a
