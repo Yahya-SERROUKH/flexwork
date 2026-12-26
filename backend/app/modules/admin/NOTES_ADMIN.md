@@ -133,6 +133,28 @@ un lien qui expire, et une durée de conservation.
   un talent ou un client qui a postulé, publié une mission, pointé ou laissé un avis dans la
   semaine. Une simple visite n'est pas comptée.
 
+### 13. À trancher par l'équipe : la maquette et le cahier des charges divergent
+
+- **Cahier des charges** (partie 8 et Remplacement Flash) : le client publie une mission, les
+  talents postulent, le client choisit.
+- **Maquette** (`waggle-code.html`) : le client propose une mission à un talent, qui accepte ou
+  refuse (« Nouvelle proposition », « Proposition acceptée », etc.).
+
+Le module admin suit le cahier des charges, comme les tables `missions` et `applications`. Les
+écrans talent et client de la maquette sont à revoir si l'équipe confirme ce choix. Sur le tableau
+de bord, « Taux d'acceptation des propositions » vient de la maquette : il mesure la part de
+candidatures retenues, son nom est donc à revoir aussi.
+
+### 14. E-mails : module notifications et `backend/app/core/email.py`
+
+- `admin/email_templates.py` contient les textes des huit e-mails. Le module notifications doit le
+  reprendre comme source unique, pour que l'aperçu admin montre ce qui est vraiment envoyé.
+- `core/email.py` est vide : aucun e-mail ne part aujourd'hui. L'envoi est à coder, avec ses
+  réglages (serveur, expéditeur) dans `config.py` et `.env.example`.
+- Si les e-mails sont envoyés en HTML, échapper les valeurs (nom, titre de mission) : elles
+  viennent des utilisateurs.
+- Respecter les préférences de notification et ne pas écrire à un compte suspendu.
+
 ## Décisions
 
 - **Zones** : une zone est désactivée (`is_active = false`), jamais supprimée. Son nom est
@@ -154,6 +176,8 @@ un lien qui expire, et une durée de conservation.
   le début. Il vaut `null` sans aucune décision. Les semaines vont du lundi au dimanche, à
   l'heure du Maroc. Les comptes signalés incluent les comptes suspendus, car le signalement reste
   à traiter.
+- **E-mails** : aperçu en lecture seule, avec des données fictives. Le nom du produit, FlexWork,
+  est écrit seulement dans `APP_NAME` (`email_templates.py`). La maquette dit « Waggle ».
 - **Données des comptes** : l'API ne renvoie ni e-mail, ni téléphone, ni `password_hash`. La
   recherche accepte quand même l'e-mail.
 - **Journal** : `admin_action_logs` enregistre qui, quoi, quand et sur quelle cible. Il n'a

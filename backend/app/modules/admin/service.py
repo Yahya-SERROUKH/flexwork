@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import asdict
 from datetime import UTC, date, datetime, time, timedelta
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
@@ -7,7 +8,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.modules.admin import repository
+from app.modules.admin import email_templates, repository
 from app.modules.admin.models import Report, ReportStatus, Zone
 from app.modules.admin.schemas import (
     AccountOut,
@@ -19,6 +20,7 @@ from app.modules.admin.schemas import (
     BadgeParams,
     BadgeReview,
     BadgeStatus,
+    EmailTemplateOut,
     Page,
     PersonOut,
     ReportClose,
@@ -340,3 +342,10 @@ def get_activity(db: Session, now: datetime) -> ActivityOut:
         pending_badge_types=repository.list_pending_badge_types(db, MAX_BADGE_TYPES),
         reported_accounts=repository.count_reported_accounts(db),
     )
+
+
+def list_email_templates() -> list[EmailTemplateOut]:
+    previews = (email_templates.preview(item) for item in email_templates.EMAIL_TEMPLATES)
+    return [
+        EmailTemplateOut(sender=email_templates.APP_NAME, **asdict(preview)) for preview in previews
+    ]

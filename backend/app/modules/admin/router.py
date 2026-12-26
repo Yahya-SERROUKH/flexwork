@@ -17,6 +17,7 @@ from app.modules.admin.schemas import (
     BadgeOut,
     BadgeParams,
     BadgeReview,
+    EmailTemplateOut,
     Page,
     ReportClose,
     ReportOut,
@@ -110,3 +111,9 @@ def review_badge(db: Db, admin: CurrentAdmin, badge_id: uuid.UUID, data: BadgeRe
 @router.get("/activity")
 def get_activity(db: Db) -> ActivityOut:
     return service.get_activity(db, datetime.now(UTC))
+
+
+# Pas de pagination : la liste des modèles est fixe.
+@router.get("/email-templates")
+def list_email_templates() -> list[EmailTemplateOut]:
+    return service.list_email_templates()

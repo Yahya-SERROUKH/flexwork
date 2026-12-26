@@ -27,7 +27,7 @@ Headers = Callable[..., dict[str, str]]
 
 
 def test_all_expected_routes_are_checked() -> None:
-    assert len(ROUTES) == 14
+    assert len(ROUTES) == 15
 
 
 @pytest.mark.parametrize(("method", "path"), ROUTES, ids=ROUTE_IDS)

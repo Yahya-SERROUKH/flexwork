@@ -198,3 +198,16 @@ class ActivityOut(BaseModel):
     pending_badges: int
     pending_badge_types: list[str]
     reported_accounts: int
+
+
+class EmailTemplateOut(BaseModel):
+    """Aperçu d'un e-mail, rempli avec des données fictives."""
+
+    key: str
+    name: str
+    sender: str
+    recipient: str
+    subject: str
+    body: str
+    action: str
+    footer: str
