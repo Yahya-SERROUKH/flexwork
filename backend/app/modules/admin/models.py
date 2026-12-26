@@ -73,3 +73,15 @@ class AdminActionLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
     )
+
+
+class AdminPreferences(Base, TimestampMixin):
+    """Notifications choisies par un admin. Sans ligne, tout est activé."""
+
+    __tablename__ = "admin_preferences"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    notify_badges: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_reports: Mapped[bool] = mapped_column(Boolean, default=True)

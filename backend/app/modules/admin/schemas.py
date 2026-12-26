@@ -20,6 +20,10 @@ Category = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=100, pattern=SINGLE_LINE),
 ]
+PersonName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=100, pattern=SINGLE_LINE),
+]
 Description = Annotated[
     str, StringConstraints(strip_whitespace=True, max_length=1000, pattern=MULTI_LINE)
 ]
@@ -211,3 +215,28 @@ class EmailTemplateOut(BaseModel):
     body: str
     action: str
     footer: str
+
+
+class ProfileUpdate(UpdateModel):
+    # Ni e-mail, ni rôle, ni mot de passe : ils dépendent du module auth.
+    first_name: PersonName = Field(default=None)
+    last_name: PersonName = Field(default=None)
+
+
+class PreferencesUpdate(UpdateModel):
+    notify_badges: bool = Field(default=None)
+    notify_reports: bool = Field(default=None)
+
+
+class PreferencesOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    notify_badges: bool
+    notify_reports: bool
+
+
+class ProfileOut(BaseModel):
+    first_name: str
+    last_name: str
+    email: str
+    preferences: PreferencesOut

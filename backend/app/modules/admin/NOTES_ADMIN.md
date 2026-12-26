@@ -155,6 +155,31 @@ mesure la part de candidatures retenues.
   viennent des utilisateurs.
 - Respecter les préférences de notification et ne pas écrire à un compte suspendu.
 
+### 15. Paramètres : modules auth et notifications
+
+- **Module auth** : prévoir le changement d'e-mail et de mot de passe. L'e-mail sert à se
+  connecter : il faut redemander le mot de passe actuel et confirmer la nouvelle adresse. En
+  attendant, l'admin voit son e-mail sans pouvoir le modifier.
+- **Module notifications** : lire `admin_preferences` avant de prévenir un admin d'une demande de
+  badge (`notify_badges`) ou d'un signalement (`notify_reports`). Sans ligne pour cet admin, les
+  deux sont activés.
+
+### 16. Branche `feat/client-dashboards` : à accorder avant de fusionner
+
+Vu le 26/12/2026, la branche n'est pas encore dans `develop`. Git la fusionne sans conflit avec
+`feat/admin`, mais il reste à accorder :
+
+- **Alembic** : `20261225_0003` (missions) et `20261226_0003` (admin) partent toutes deux de
+  `20261225_0002`. Une fois fusionnées, il y a deux « heads » et `alembic upgrade head` échoue. La
+  deuxième branche fusionnée devra ajouter une migration de fusion (`alembic merge heads`).
+- **Token** : il est dans un cookie HttpOnly `access_token`, sans le rôle. Le module admin
+  l'attend dans l'en-tête `Authorization`. Il faudra adapter `dependencies.py` et `api.ts`.
+- **`main.py`** : la branche le modifie sans y brancher le module admin (partie 1).
+- **Missions** : `mission_date`, `start_time` et `end_time` deviennent obligatoires. Les tests
+  d'« Activité », qui créent des missions, seront à compléter.
+- **Parcours** : les statuts `proposee` et `refusee` ajoutent la proposition directe du client au
+  talent, comme dans la maquette (partie 13). Revoir alors le taux d'acceptation et les e-mails.
+
 ## Décisions
 
 - **Zones** : une zone est désactivée (`is_active = false`), jamais supprimée. Son nom est
@@ -178,6 +203,8 @@ mesure la part de candidatures retenues.
   à traiter.
 - **E-mails** : aperçu en lecture seule, avec des données fictives. Le nom du produit, FlexWork,
   est écrit seulement dans `APP_NAME` (`email_templates.py`). La maquette dit « Waggle ».
+- **Paramètres** : `/admin/me` ne concerne que l'admin connecté. Le journal note
+  `profile.update` et `preferences.update`, sans les valeurs.
 - **Données des comptes** : l'API ne renvoie ni e-mail, ni téléphone, ni `password_hash`. La
   recherche accepte quand même l'e-mail.
 - **Journal** : `admin_action_logs` enregistre qui, quoi, quand et sur quelle cible. Il n'a

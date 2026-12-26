@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modules.admin import email_templates, repository
-from app.modules.admin.models import Report, ReportStatus, Zone
+from app.modules.admin.models import AdminPreferences, Report, ReportStatus, Zone
 from app.modules.admin.schemas import (
     AccountOut,
     AccountParams,
@@ -23,6 +23,10 @@ from app.modules.admin.schemas import (
     EmailTemplateOut,
     Page,
     PersonOut,
+    PreferencesOut,
+    PreferencesUpdate,
+    ProfileOut,
+    ProfileUpdate,
     ReportClose,
     ReportOut,
     ReportParams,
@@ -61,7 +65,9 @@ def _flush_or_conflict(db: Session, message: str) -> None:
         raise _conflict(message) from None
 
 
-def _apply_changes(item: Skill | Zone, values: dict[str, object]) -> set[str]:
+def _apply_changes(
+    item: Skill | Zone | User | AdminPreferences, values: dict[str, object]
+) -> set[str]:
     changed = {field for field, value in values.items() if getattr(item, field) != value}
     for field in changed:
         setattr(item, field, values[field])
@@ -349,3 +355,37 @@ def list_email_templates() -> list[EmailTemplateOut]:
     return [
         EmailTemplateOut(sender=email_templates.APP_NAME, **asdict(preview)) for preview in previews
     ]
+
+
+def _new_preferences(admin: User) -> AdminPreferences:
+    return AdminPreferences(user_id=admin.id, notify_badges=True, notify_reports=True)
+
+
+def get_profile(db: Session, admin: User) -> ProfileOut:
+    preferences = db.get(AdminPreferences, admin.id) or _new_preferences(admin)
+    return ProfileOut(
+        first_name=admin.first_name,
+        last_name=admin.last_name,
+        email=admin.email,
+        preferences=PreferencesOut.model_validate(preferences),
+    )
+
+
+def update_profile(db: Session, admin: User, data: ProfileUpdate) -> ProfileOut:
+    if _apply_changes(admin, data.model_dump(exclude_unset=True)):
+        repository.add_action_log(db, admin.id, "profile.update", "user", admin.id)
+        db.commit()
+    return get_profile(db, admin)
+
+
+def update_preferences(db: Session, admin: User, data: PreferencesUpdate) -> ProfileOut:
+    # Le verrou sur le compte évite de créer deux fois la ligne avec deux clics rapides.
+    repository.get_for_update(db, User, admin.id)
+    preferences = db.get(AdminPreferences, admin.id)
+    if preferences is None:
+        preferences = _new_preferences(admin)
+        db.add(preferences)
+    if _apply_changes(preferences, data.model_dump(exclude_unset=True)):
+        repository.add_action_log(db, admin.id, "preferences.update", "user", admin.id)
+        db.commit()
+    return get_profile(db, admin)

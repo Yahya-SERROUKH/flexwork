@@ -19,6 +19,9 @@ from app.modules.admin.schemas import (
     BadgeReview,
     EmailTemplateOut,
     Page,
+    PreferencesUpdate,
+    ProfileOut,
+    ProfileUpdate,
     ReportClose,
     ReportOut,
     ReportParams,
@@ -117,3 +120,19 @@ def get_activity(db: Db) -> ActivityOut:
 @router.get("/email-templates")
 def list_email_templates() -> list[EmailTemplateOut]:
     return service.list_email_templates()
+
+
+# « me » : le compte vient toujours du token, jamais de l'adresse ou du corps de la requête.
+@router.get("/me")
+def get_profile(db: Db, admin: CurrentAdmin) -> ProfileOut:
+    return service.get_profile(db, admin)
+
+
+@router.patch("/me")
+def update_profile(db: Db, admin: CurrentAdmin, data: ProfileUpdate) -> ProfileOut:
+    return service.update_profile(db, admin, data)
+
+
+@router.patch("/me/preferences")
+def update_preferences(db: Db, admin: CurrentAdmin, data: PreferencesUpdate) -> ProfileOut:
+    return service.update_preferences(db, admin, data)
