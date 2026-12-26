@@ -1,4 +1,4 @@
-# Guide développeurs — Waggle (FlexWork)
+# Guide authentification & démarrage — Waggle (FlexWork)
 
 > Pour les membres de l’équipe : démarrage, configuration, routes API,
 > commandes utiles, compte admin / 2FA, et dépannage.

@@ -1,6 +1,6 @@
 # FlexWork
 
-> 📘 **Équipe** : démarrage, routes API, commandes et dépannage sont dans **[DEVELOPERS.md](DEVELOPERS.md)**.
+> 📘 **Équipe** : démarrage, routes API, commandes et dépannage sont dans **[AUTHENTIFICATION.md](AUTHENTIFICATION.md)**.
 
 ## Lancer l'environnement local
 1. Copier `.env.example` vers `.env`
