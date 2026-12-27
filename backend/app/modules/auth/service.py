@@ -54,9 +54,14 @@ def register_user(db: Session, payload: RegisterRequest) -> User:
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=DUPLICATE_EMAIL_MESSAGE
-        ) from exc
+        original_error = exc.orig
+        constraint_name = getattr(getattr(original_error, "diag", None), "constraint_name", "")
+        sqlstate = getattr(original_error, "sqlstate", None)
+        if sqlstate == "23505" and "email" in (constraint_name or "").lower():
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail=DUPLICATE_EMAIL_MESSAGE
+            ) from exc
+        raise
 
     db.refresh(user)
     return user

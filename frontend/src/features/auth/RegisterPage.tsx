@@ -7,7 +7,7 @@ import { useAuth } from "./AuthContext";
 import { ApiError, login } from "./api";
 import type { RegisterPayload } from "./api";
 import { Field, SelectField } from "./Field";
-import { PasswordStrength } from "./PasswordStrength";
+import { PasswordStrength } from "./PasswordStrength.tsx";
 import { RoleTabs } from "./RoleTabs";
 import type { AccountRole } from "./RoleTabs";
 import { SECTORS, ZONES } from "./constants";
