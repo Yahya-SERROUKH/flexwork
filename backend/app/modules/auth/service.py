@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.modules.auth.schemas import RegisterRequest
+from app.modules.auth.schemas import CurrentUser, RegisterRequest
 from app.modules.auth.security import hash_password, verify_password
 from app.modules.clients.models import ClientProfile
 from app.modules.talents.models import TalentProfile
@@ -18,14 +18,12 @@ SUSPENDED_ACCOUNT_MESSAGE = "Compte suspendu"
 
 
 def get_user_by_email(db: Session, email: str) -> User | None:
-    return db.execute(select(User).where(User.email == email)).scalar_one_or_none()
+    return db.scalar(select(User).where(User.email == email.strip().lower()))
 
 
 def register_user(db: Session, payload: RegisterRequest) -> User:
-    """Create the account and its role profile atomically (FLEX-1 / FLEX-2)."""
     if get_user_by_email(db, payload.email) is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=DUPLICATE_EMAIL_MESSAGE)
-
     user = User(
         first_name=payload.first_name,
         last_name=payload.last_name,
@@ -36,7 +34,6 @@ def register_user(db: Session, payload: RegisterRequest) -> User:
         consent_accepted_at=datetime.now(UTC) if payload.consent_accepted else None,
     )
     db.add(user)
-
     if payload.role == UserRole.CLIENT:
         profile = ClientProfile(
             user=user,
@@ -46,54 +43,40 @@ def register_user(db: Session, payload: RegisterRequest) -> User:
             zone=payload.zone,
         )
     else:
-        profile = TalentProfile(user=user, status_label="disponible")
-
+        profile = TalentProfile(user=user, status_label="disponible", zone=payload.zone)
     db.add(profile)
-
     try:
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        original_error = exc.orig
-        constraint_name = getattr(getattr(original_error, "diag", None), "constraint_name", "")
-        sqlstate = getattr(original_error, "sqlstate", None)
-        if sqlstate == "23505" and "email" in (constraint_name or "").lower():
+        original = exc.orig
+        constraint = getattr(getattr(original, "diag", None), "constraint_name", "") or ""
+        if getattr(original, "sqlstate", None) == "23505" and "email" in constraint.lower():
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT, detail=DUPLICATE_EMAIL_MESSAGE
             ) from exc
         raise
-
     db.refresh(user)
     return user
 
 
 def authenticate_user(db: Session, email: str, password: str) -> User:
-    """Verify credentials with Argon2id and reject suspended accounts (FLEX-3)."""
     user = get_user_by_email(db, email)
     if user is None or not verify_password(password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS_MESSAGE
         )
-
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=SUSPENDED_ACCOUNT_MESSAGE)
-
     return user
 
 
 def ensure_admin(
     db: Session, email: str, password: str, reset_password: bool = False
 ) -> tuple[User, bool]:
-    """Create the bootstrap administrator once, or promote an existing account.
-
-    Idempotent: running it again never duplicates the account and never
-    overwrites the password unless ``reset_password`` is explicitly set.
-    Returns ``(user, created)``.
-    """
     normalized = email.strip().lower()
     if len(password) < 10:
         raise ValueError("ADMIN_PASSWORD doit contenir au moins 10 caractères")
-
     user = get_user_by_email(db, normalized)
     if user is not None:
         user.role = UserRole.ADMIN
@@ -103,7 +86,6 @@ def ensure_admin(
         db.commit()
         db.refresh(user)
         return user, False
-
     user = User(
         first_name="Admin",
         last_name="Waggle",
@@ -122,8 +104,7 @@ def ensure_admin(
 
 
 def promote_existing_to_admin(db: Session, email: str) -> User:
-    """Promote an already-registered account to administrator."""
-    user = get_user_by_email(db, email.strip().lower())
+    user = get_user_by_email(db, email)
     if user is None:
         raise LookupError(f"Aucun compte pour {email}")
     user.role = UserRole.ADMIN
@@ -131,3 +112,20 @@ def promote_existing_to_admin(db: Session, email: str) -> User:
     db.commit()
     db.refresh(user)
     return user
+
+
+def describe_user(user: User) -> CurrentUser:
+    client, talent = user.client_profile, user.talent_profile
+    full_name = f"{user.first_name} {user.last_name}"
+    return CurrentUser(
+        id=user.id,
+        first_name=user.first_name,
+        last_name=user.last_name,
+        email=user.email,
+        role=user.role,
+        is_active=user.is_active,
+        totp_enabled=user.totp_enabled,
+        created_at=user.created_at,
+        display_name=(client.company_name if client else None) or full_name,
+        zone=(client.zone if client else None) or (talent.zone if talent else None),
+    )

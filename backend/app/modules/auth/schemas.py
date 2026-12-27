@@ -20,8 +20,6 @@ class RegisterRequest(BaseModel):
     phone_number: str = Field(min_length=8, max_length=30)
     role: Literal[UserRole.TALENT, UserRole.CLIENT]
     consent_accepted: bool = False
-
-    # Client profile fields, required when role == CLIENT (FLEX-2)
     company_name: str | None = Field(default=None, max_length=255)
     sector: str | None = Field(default=None, max_length=100)
     address: str | None = Field(default=None, max_length=500)
@@ -41,11 +39,8 @@ class RegisterRequest(BaseModel):
     @classmethod
     def validate_phone_number(cls, value: str) -> str:
         cleaned = value.strip()
-        if not PHONE_DIGITS.fullmatch(cleaned):
-            raise ValueError("Le numéro de téléphone contient des caractères invalides")
-        digit_count = sum(char.isdigit() for char in cleaned)
-        if not 8 <= digit_count <= 15:
-            raise ValueError("Le numéro de téléphone doit contenir entre 8 et 15 chiffres")
+        if not PHONE_DIGITS.fullmatch(cleaned) or not 8 <= sum(c.isdigit() for c in cleaned) <= 15:
+            raise ValueError("Le numéro de téléphone est invalide")
         return cleaned
 
     @field_validator("consent_accepted")
@@ -59,23 +54,20 @@ class RegisterRequest(BaseModel):
     def validate_role_fields(self) -> "RegisterRequest":
         if self.role == UserRole.CLIENT:
             missing = [
-                field
-                for field in ("company_name", "sector", "address", "zone")
-                if not getattr(self, field)
+                key
+                for key in ("company_name", "sector", "address", "zone")
+                if not getattr(self, key)
             ]
             if missing:
                 raise ValueError(f"Champs requis pour un compte Client : {', '.join(missing)}")
         else:
-            self.company_name = None
-            self.sector = None
-            self.address = None
-            self.zone = None
+            self.company_name = self.sector = self.address = None
         return self
 
 
 class LoginRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=1)
+    password: str = Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)
 
     @field_validator("email")
     @classmethod
@@ -102,6 +94,17 @@ class AuthResponse(BaseModel):
 
 
 class TotpActivateResponse(AuthResponse):
-    """Returned once, at enrollment: recovery codes are shown a single time."""
-
     backup_codes: list[str]
+
+
+class CurrentUser(BaseModel):
+    id: uuid.UUID
+    first_name: str
+    last_name: str
+    email: EmailStr
+    role: UserRole
+    is_active: bool
+    totp_enabled: bool = False
+    created_at: datetime
+    display_name: str
+    zone: str | None

@@ -1,4 +1,3 @@
-import { WorkPanel } from "./WorkPanel";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 
@@ -22,6 +21,14 @@ export function AccountPage() {
   if (!user) {
     return <Navigate to="/auth/connexion" replace />;
   }
+
+  // L'espace Client a maintenant son dashboard dédié. WorkPanel appartient à
+  // l'ancien contrat /missions (liste brute), remplacé par les pages paginées.
+  if (user.role === "client") {
+    return <Navigate to="/client" replace />;
+  }
+  if (user.role === "talent") return <Navigate to="/talent" replace />;
+  if (user.role === "admin") return <Navigate to="/admin" replace />;
 
   async function handleLogout() {
     setError(null);
@@ -56,8 +63,6 @@ export function AccountPage() {
           {error}
         </p>
       ) : null}
-
-      {user.role !== "admin" && <WorkPanel role={user.role} />}
 
       <button
         type="button"

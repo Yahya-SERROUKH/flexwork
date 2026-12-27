@@ -10,6 +10,7 @@ from app.modules.auth import email_challenge, totp
 from app.modules.auth.dependencies import get_current_user
 from app.modules.auth.schemas import (
     AuthResponse,
+    CurrentUser,
     LoginRequest,
     RegisterRequest,
     TotpActivateResponse,
@@ -21,7 +22,7 @@ from app.modules.auth.security import (
     create_mfa_token,
     decode_access_token,
 )
-from app.modules.auth.service import authenticate_user, register_user
+from app.modules.auth.service import authenticate_user, describe_user, register_user
 from app.modules.users.models import User
 from app.shared.enums import UserRole
 
@@ -213,7 +214,7 @@ def logout() -> Response:
     return response
 
 
-@router.get("/me", response_model=UserRead)
-def me(current_user: User = Depends(get_current_user)) -> UserRead:
+@router.get("/me", response_model=CurrentUser)
+def me(current_user: User = Depends(get_current_user)) -> CurrentUser:
     """Return the authenticated user's profile."""
-    return UserRead.model_validate(current_user)
+    return describe_user(current_user)

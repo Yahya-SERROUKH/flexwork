@@ -1,29 +1,25 @@
-from fastapi import FastAPI
+from collections.abc import Awaitable, Callable
+
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import models  # noqa: F401
 from app.core.config import get_settings
-from app.modules.admin import models as admin_models  # noqa: F401
+from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
-from app.modules.availability import models as availability_models  # noqa: F401
-from app.modules.checkin import models as checkin_models  # noqa: F401
-from app.modules.clients import models as clients_models  # noqa: F401
-from app.modules.jobshare import models as jobshare_models  # noqa: F401
-from app.modules.missions import models as missions_models  # noqa: F401
+from app.modules.checkin.router import router as checkin_router
+from app.modules.clients.router import router as clients_router
+from app.modules.matching.router import router as matching_router
 from app.modules.missions.router import router as missions_router
-from app.modules.notifications import models as notifications_models  # noqa: F401
-from app.modules.reviews import models as reviews_models  # noqa: F401
-from app.modules.talents import models as talents_models  # noqa: F401
+from app.modules.notifications.router import router as notifications_router
+from app.modules.reviews.router import router as reviews_router
 from app.modules.talents.router import router as talents_router
-from app.modules.users import models as users_models  # noqa: F401
+from app.shared.exceptions import register_exception_handlers
 
 settings = get_settings()
-
 app = FastAPI(
-    title="FlexWork API",
-    version="1.0.0",
-    description="API REST de la plateforme FlexWork",
+    title="FlexWork API", version="1.0.0", description="API REST de la plateforme FlexWork"
 )
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -31,11 +27,33 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+register_exception_handlers(app)
 
 
-app.include_router(auth_router)
-app.include_router(talents_router)
-app.include_router(missions_router)
+@app.middleware("http")
+async def add_security_headers(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+for router in (
+    auth_router,
+    admin_router,
+    matching_router,
+    talents_router,
+    clients_router,
+    missions_router,
+    checkin_router,
+    reviews_router,
+    notifications_router,
+):
+    app.include_router(router)
 
 
 @app.get("/", tags=["health"])

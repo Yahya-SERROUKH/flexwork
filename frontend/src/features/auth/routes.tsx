@@ -1,6 +1,5 @@
 import { Navigate } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
-
 import { AccountPage } from "./AccountPage";
 import { AdminLoginPage } from "./AdminLoginPage";
 import { LandingPage } from "./LandingPage";
@@ -14,4 +13,5 @@ export default [
   { path: "/auth/inscription", element: <RegisterPage /> },
   { path: "/auth/admin", element: <AdminLoginPage /> },
   { path: "/auth/espace", element: <AccountPage /> },
+  { path: "/client/connexion", element: <Navigate to="/auth/connexion" replace /> },
 ] satisfies RouteObject[];
